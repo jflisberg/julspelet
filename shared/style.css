@@ -1,0 +1,76 @@
+/* Julspelet – gemensam stil */
+:root{color-scheme:dark;--gran:#0e3a29;--gran2:#15513a;--gran3:#1d6a4c;--rod:#c4252e;--rod2:#8f1820;--guld:#f4c34f;--sno:#fbf7ef;--ink:#211c18;--text:#f5efe2;--mut:#b9cfc3;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--gran);color:var(--text);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.titel{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,56px);color:var(--guld)}h2{font-size:clamp(28px,4.5vw,40px)}h3{font-size:26px}
+p{margin:0 0 .8em}a{color:var(--guld)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* snöfall */
+.sno{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 120px 80px,#fff,transparent),radial-gradient(3px 3px at 70px 150px,#fff,transparent),radial-gradient(2px 2px at 170px 190px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 10px,#fff,transparent);background-size:200px 220px;animation:fall 14s linear infinite}
+@keyframes fall{to{background-position:0 220px}}
+main,header,footer{position:relative;z-index:1}
+
+/* topprad */
+.topp{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px clamp(12px,3vw,28px);background:var(--rod2);border-bottom:3px solid var(--guld);position:sticky;top:0;z-index:20}
+.topp .hem{font-family:"Mountains of Christmas",serif;font-weight:700;font-size:26px;color:var(--sno);text-decoration:none;white-space:nowrap}
+.topp .spel{font-weight:800;color:var(--guld)}
+.lagbar{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.25);color:var(--sno);font-size:14px;font-weight:700}
+.chip.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:#7ee08a}
+.chip.lok::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--guld)}
+.chip.fel::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff8a80}
+
+main{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,32px) clamp(12px,3vw,28px) 60px}
+
+/* knappar och fält */
+button,.knapp{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:44px;padding:10px 18px;cursor:pointer;background:var(--guld);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,.knapp:hover{filter:brightness(1.07)}
+button:focus-visible,.knapp:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sno);outline-offset:2px}
+button.sek{background:rgba(255,255,255,.12);color:var(--sno)}
+button.rod{background:var(--rod);color:#fff}
+button.liten{min-height:36px;padding:6px 12px;font-size:15px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;font-size:17px;min-height:46px;padding:10px 12px;border-radius:10px;border:2px solid #c9bfae;background:#fff;color:var(--ink);width:100%}
+label{font-weight:700;display:block;margin:10px 0 4px}
+.rad{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* kort */
+.kort{background:var(--sno);color:var(--ink);border-radius:var(--r);padding:clamp(16px,2.5vw,26px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.kort h2,.kort h3{color:var(--rod2)}
+.panel{background:var(--gran2);border-radius:var(--r);padding:16px}
+
+/* scen för escape room */
+.scen{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;border:4px solid #3b2414;box-shadow:inset 0 -60px 0 var(--golv,#4a2a16),0 12px 30px rgba(0,0,0,.35);background:var(--vagg,#7d4523)}
+@media(max-width:560px){.scen{aspect-ratio:4/5}}
+.sak{position:absolute;transform:translate(-50%,-50%);background:none;color:var(--sno);flex-direction:column;gap:2px;padding:4px;min-height:0;border-radius:14px;font-size:13px;font-weight:800;text-shadow:0 1px 3px #000;max-width:30%}
+.sak .ik{font-size:clamp(38px,7vw,64px);line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));transition:transform .15s}
+.sak:hover .ik{transform:scale(1.12) rotate(-3deg)}
+.sak.mark{outline:3px dashed var(--guld)}
+.meddelande{margin-top:12px;background:var(--sno);color:var(--ink);border-radius:var(--r);padding:14px 18px;font-size:18px;min-height:64px;white-space:pre-line;border-left:8px solid var(--rod)}
+.saeck{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.saeck .tom{color:var(--mut);font-size:15px}
+.fore{background:rgba(255,255,255,.12);color:var(--sno);font-size:15px}
+.fore .ik{font-size:26px}
+.fore.vald{background:var(--guld);color:var(--ink)}
+.prickar{display:flex;gap:6px}.prickar i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.2)}.prickar i.k{background:var(--guld)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(5,20,14,.72);display:grid;place-items:center;padding:16px;z-index:50}
+.modal .kort{width:min(520px,100%);max-height:90vh;overflow:auto}
+.kodfalt{font-size:32px;letter-spacing:.3em;text-align:center;font-weight:800;text-transform:uppercase}
+
+/* rutnät och utmärkelser */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.vinst{text-align:center;padding:30px 16px}
+.vinst .stor{font-size:90px;line-height:1}
+.hint{color:var(--mut);font-size:15px}
+.fel-text{color:var(--rod);font-weight:800}
+.ratt-text{color:#1c7a45;font-weight:800}
+.liten-text{font-size:14px;color:var(--mut)}
+.kort .liten-text{color:#6b6157}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skak{animation:skak .3s}@keyframes skak{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.kort .hint{color:#6b6157}

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tomtens verkstad – Julspelet</title>
+<meta name="description" content="Escape room på svenska: ta er ut ur Tomtens verkstad, köket och renstallet innan midnatt. För barn från 7 år och vuxna, ensam eller i lag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main id="spel"><p>Laddar spelet …</p></main>
+<script src="../../shared/core.js"></script>
+<script src="../../shared/escape.js"></script>
+<script>
+{
+  const fonster = '<div aria-hidden="true" style="position:absolute;left:50%;top:6%;width:16%;aspect-ratio:1;transform:translateX(-50%);background:#173a5a;border:6px solid #3b2414;border-radius:6px;box-shadow:inset 0 -14px 0 #fff"></div>';
+  JulEscape({
+    game: "verkstad",
+    namn: "Tomtens verkstad",
+    items: {
+      ficklampa: ["🔦", "Ficklampa"],
+      nyckel: ["🗝️", "Nyckel"],
+      bjallra: ["🔔", "Bjällra"],
+    },
+    vinst: { ik: "🛷", rubrik: "Släden lyfter!", text: "Ni tog er ut ur verkstaden, tände ljuset i köket och spände för renarna. Tomten vinkar från himlen – julklapparna kommer fram i tid. God jul!" },
+    rooms: [
+      {
+        namn: "Verkstaden", vagg: "#8a4a24", golv: "#5a2e15", dekor: fonster,
+        intro: "Kvällen före julafton. Dörren till Tomtens verkstad har slagit igen bakom er! Ta er ut och hjälp Tomten att lasta släden innan klockan slår tolv.\n\nKlicka på sakerna i rummet.",
+        tips: ["Titta på leksakshyllan och läs lappen på väggen.", "Koden har tre siffror: antal nallar, antal tåg, antal trummor.", "Har ni tittat under mattan?", "Klicka på nyckeln i ryggsäcken och sedan på dörren."],
+        saker: (st, c) => [
+          { id: "hylla", ik: "🧸", namn: "Leksakshyllan", x: 14, y: 30, klick: () => "På hyllan står 7 nallar 🧸, 4 tåg 🚂 och 2 trummor 🥁." },
+          { id: "lapp", ik: "📜", namn: "Lapp på väggen", x: 32, y: 18, klick: () => "Tomten har skrivit: ”Koden till verktygslådan: först nallarna, sedan tågen, sist trummorna.”" },
+          { id: "klocka", ik: "🕰️", namn: "Klockan", x: 68, y: 16, klick: () => "Klockan är kvart i elva. Skynda er!" },
+          { id: "lada", ik: st.f.lada ? "📭" : "🧰", namn: st.f.lada ? "Öppen låda" : "Låst verktygslåda", x: 72, y: 62,
+            klick: () => st.f.lada ? "Lådan är tom nu." : { las: { typ: "siffror", len: 3, svar: ["742"], titel: "Sifferlås", fraga: "Låset har tre siffror.",
+              ok: (s, cc) => { s.f.lada = 1; cc.give("ficklampa"); return "Klick! Lådan öppnas. Där ligger en ficklampa 🔦 – den lägger ni i ryggsäcken."; } } } },
+          { id: "matta", ik: "🧶", namn: "Mattan", x: 40, y: 78, klick: () => { if (st.f.matta) return "Bara damm under mattan."; st.f.matta = 1; c.give("nyckel"); return "Ni lyfter på mattan … och hittar en nyckel 🗝️!"; } },
+          { id: "dorr", ik: "🚪", namn: "Dörr till köket", x: 88, y: 32, tarEmot: ["nyckel"],
+            klick: (cc) => { if (cc.sel === "nyckel") { cc.take("nyckel"); return { nasta: 1, txt: "Nyckeln passar! Dörren gnisslar upp och ni smyger in i köket." }; } return "Dörren är låst. Den behöver en nyckel."; } },
+        ],
+      },
+      {
+        namn: "Pepparkaksköket", vagg: "#2b2420", golv: "#15110e",
+        intro: "Ni kommer in i köket. Det är kolsvart! Det luktar pepparkakor någonstans …",
+        tips: ["Klicka på ficklampan i ryggsäcken och sedan på mörkret.", "Varje pepparkaka har en siffra och en bokstav i glasyren.", "Läs bokstäverna i ordning: 1, 2, 3, 4."],
+        saker: (st, c) => !st.f.ljus
+          ? [{ id: "mork", ik: "🌑", namn: "Mörkret", x: 50, y: 45, tarEmot: ["ficklampa"],
+               klick: (cc) => { if (cc.sel === "ficklampa") { st.f.ljus = 1; return "Ficklampan lyser upp köket. Pepparkakor överallt!"; } return "Ni ser ingenting. Ni behöver något som lyser."; } }]
+          : [
+            { id: "k1", ik: "🍪", namn: "Pepparkaka", x: 14, y: 64, klick: () => "Glasyren visar: 3 – U" },
+            { id: "k2", ik: "🍪", namn: "Pepparkaka", x: 32, y: 34, klick: () => "Glasyren visar: 2 – J" },
+            { id: "k3", ik: "🍪", namn: "Pepparkaka", x: 58, y: 70, klick: () => "Glasyren visar: 4 – S" },
+            { id: "k4", ik: "🍪", namn: "Pepparkaka", x: 66, y: 30, klick: () => "Glasyren visar: 1 – L" },
+            { id: "bok", ik: "📖", namn: "Receptboken", x: 46, y: 14, klick: () => "På sista sidan står: ”Läs glasyrbokstäverna från 1 till 4 så öppnas dörren.”" },
+            { id: "mjol", ik: "🧂", namn: "Mjölpåsen", x: 80, y: 72, klick: () => "Pfff! Ett moln av mjöl. Atjo! Inget annat här." },
+            { id: "dorr2", ik: "🚪", namn: "Dörr till stallet", x: 88, y: 30,
+              klick: () => ({ las: { typ: "bokstaver", len: 4, svar: ["ljus"], titel: "Bokstavslås", fraga: "Dörren har ett lås med fyra bokstäver.", ok: () => ({ nasta: 2, txt: "L-J-U-S! Dörren öppnas och ni hör bjällror från stallet." }) } }) },
+          ],
+      },
+      {
+        namn: "Renstallet", vagg: "#6b4a2b", golv: "#a07c3f",
+        intro: "Stallet! Renarna stampar otåligt. Släden står redo – men något saknas.",
+        tips: ["Läs tavlan om hur renarna ska stå.", "Rudolf först, Dansaren sist. Komet står framför Blixten.", "Släden behöver sin bjällra – leta i höet."],
+        saker: (st, c) => [
+          { id: "tavla", ik: "🪧", namn: "Tavlan", x: 14, y: 24, klick: () => "Tomtens regler för spannet:\n1. Rudolf leder alltid.\n2. Dansaren vill stå sist.\n3. Komet står framför Blixten." },
+          { id: "renar", ik: "🦌", namn: st.f.spann ? "Renarna (klara!)" : "Renarna", x: 40, y: 54,
+            klick: () => st.f.spann ? "Renarna står i rätt ordning och väntar." : { las: { typ: "ordning", titel: "Spänn för renarna", val: ["Blixten", "Dansaren", "Komet", "Rudolf"], svar: ["Rudolf", "Komet", "Blixten", "Dansaren"], fraga: "Ställ renarna i rätt ordning. Plats 1 är längst fram.", fel: "Renarna fnyser. Läs tavlan igen!",
+              ok: (s) => { s.f.spann = 1; return "Renarna kliver på plats. Rudolfs nos lyser röd!"; } } } },
+          { id: "ho", ik: "🌾", namn: "Höstacken", x: 68, y: 72, klick: () => { if (st.f.ho) return "Bara hö kvar."; st.f.ho = 1; c.give("bjallra"); return "Ni gräver i höet och hittar en blank bjällra 🔔!"; } },
+          { id: "slade", ik: "🛷", namn: "Släden", x: 80, y: 34, tarEmot: ["bjallra"],
+            klick: (cc) => {
+              let pre = "";
+              if (cc.sel === "bjallra") { cc.take("bjallra"); st.f.bj = 1; pre = "Bjällran sitter på plats! "; }
+              if (!st.f.bj) return "Släden saknar sin bjällra. Utan den hittar renarna inte i mörkret.";
+              if (!st.f.spann) return pre + "Men renarna står inte i spannet än.";
+              return { nasta: 3, txt: "Bjällran klingar, renarna drar och släden lyfter mot stjärnorna!" };
+            } },
+        ],
+      },
+    ],
+  });
+}
+</script>
+</body>
+</html>

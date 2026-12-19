@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Julquizet – Julspelet</title>
+<meta name="description" content="Live-quiz om jul på flera telefoner samtidigt. En värd styr, alla svarar på sin egen skärm. Barn får lättare frågor och vuxna svårare på samma runda. Gemensam poängtavla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.svar{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));margin-top:14px}
+.svar button{min-height:70px;font-size:20px;background:var(--gran2);color:var(--sno);border:3px solid transparent}
+.svar button:disabled{opacity:1}.svar button:disabled:not(.ratt):not(.fel):not(.vald){opacity:.6}
+.svar button.vald{border-color:var(--guld)}
+.svar button.ratt{background:#2e9e5b;color:#fff}.svar button.fel{background:#8a2a2a;color:#fff}
+.stor-fraga{font-size:clamp(24px,4vw,34px);font-weight:800;line-height:1.2;margin:6px 0}
+.tabell li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);margin-bottom:6px;font-size:18px}
+.tabell li:first-child{background:var(--guld);color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--guld);transition:width .3s linear}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main id="spel"><p>Laddar quizet …</p></main>
+<script src="../../shared/core.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc;
+  // [lätt fråga, alternativ (rätt först)], [svår fråga, alternativ (rätt först)]
+  const F = [
+    [["Vilket djur drar Tomtens släde?", ["Ren", "Häst", "Hund"]], ["Vad är den stora julbocken i Gävle gjord av?", ["Halm", "Granris", "Ved"]]],
+    [["Vilken färg har Tomtens luva?", ["Röd", "Blå", "Grön"]], ["Vilket datum firar vi Lucia?", ["13 december", "6 december", "20 december"]]],
+    [["Vad gömmer man i julgröten?", ["En mandel", "Ett russin", "En nöt"]], ["Vad kallas dagen då julen ”dansas ut” och granen kastas, 20 dagar efter jul?", ["Tjugondag Knut", "Trettondagen", "Annandag jul"]]],
+    [["Vilka kakor bakar man med kanel, ingefära och nejlika?", ["Pepparkakor", "Chokladbollar", "Kladdkaka"]], ["Vilken krydda gör lussekatter gula?", ["Saffran", "Gurkmeja", "Kardemumma"]]],
+    [["Vad sätter man i toppen av julgranen?", ["En stjärna", "En kula", "Ett äpple"]], ["Hur många söndagar i advent är det före jul?", ["Fyra", "Tre", "Sex"]]],
+    [["Vad gör björnen på vintern?", ["Sover i ett ide", "Flyger söderut", "Simmar i havet"]], ["Vilket svenskt djur får vit päls på vintern?", ["Fjällräv", "Grävling", "Älg"]]],
+    [["Vilken brun, bubblig dryck dricker många till jul?", ["Julmust", "Mjölk", "Apelsinjuice"]], ["Vad heter den varma kryddade drycken som serveras med russin och mandel?", ["Glögg", "Toddy", "Punsch"]]],
+    [["Vem kommer med julklapparna i Sverige?", ["Tomten", "Påskharen", "Lucia"]], ["Vem bor enligt gammal tro på gården och ska få gröt på julnatten?", ["Gårdstomten", "Näcken", "Skogsrået"]]],
+    [["Hur många luckor har en vanlig julkalender?", ["24", "30", "12"]], ["Vilken julmat är torkad fisk som lagts i lut?", ["Lutfisk", "Gravlax", "Inlagd sill"]]],
+    [["Vad bygger man av snö och ger en morotsnäsa?", ["En snögubbe", "En igloo", "En snölykta"]], ["Vad gör man med julskinkan när man penslar den med senap och ströbröd?", ["Griljerar", "Röker", "Gravar"]]],
+    [["Vad heter renen med röd nos?", ["Rudolf", "Blixten", "Komet"]], ["Från vilket land spreds traditionen med julgran till Sverige?", ["Tyskland", "Italien", "Spanien"]]],
+    [["Vilken dag öppnar man julklapparna i Sverige?", ["Julafton", "Juldagen", "Nyårsafton"]], ["Vad heter den svenska julvisan om en dräng som vattnar fålarna?", ["Staffan var en stalledräng", "Nu tändas tusen juleljus", "Raska fötter springa tripp tripp tripp"]]],
+  ];
+  const TID = 20;
+  const el = document.getElementById("spel");
+  let niva = J.ls.get("jul.quiz.niva", null); // "l" eller "s"
+  let vard = J.ls.get("jul.quiz.vard", false);
+  let tick = null;
+
+  const q = () => J.doc.q || { fas: "lobby", i: 0, t: 0 };
+  const alt = (i, nv) => { const [text, a] = F[i][nv === "s" ? 1 : 0]; return { text, val: J.blanda(a.map((x, k) => ({ x, ratt: k === 0 })), i * 7 + (nv === "s" ? 3 : 1)) }; };
+  const spelare = () => Object.entries(J.doc).filter(([k]) => k.startsWith("n_")).map(([k, v]) => ({ pid: k.slice(2), ...v }));
+  const svarAv = (pid, i) => J.doc[`a_${pid}_${i}`];
+  function poang(pid, tom) {
+    let p = 0;
+    for (let i = 0; i <= Math.min(tom, F.length - 1); i++) {
+      const a = svarAv(pid, i); if (!a) continue;
+      const o = alt(i, a.nv).val[a.v]; if (o && o.ratt) p += 1 + (a.ms < 10000 ? 1 : 0);
+    }
+    return p;
+  }
+  function tabell(tom) {
+    return spelare().map((s) => ({ ...s, p: poang(s.pid, tom) })).sort((a, b) => b.p - a.p);
+  }
+  function anmal() { if (niva) J.set({ ["n_" + J.me.pid]: { n: J.me.namn || "Spelare", nv: niva } }); }
+
+  function rita() {
+    clearInterval(tick);
+    const Q = q();
+    J.progress(Q.fas === "slut" ? "Quiz klart" : Q.fas === "lobby" ? "Väntar" : `Fråga ${Q.i + 1}/${F.length}`, 0);
+    if (!niva) {
+      el.innerHTML = `<div class="kort"><h1 style="color:var(--rod2)">Julquizet</h1><p>Alla svarar på sin egen telefon eller platta. En person är värd och styr frågorna – gärna på en stor skärm.</p>
+        <h3>Vilka frågor vill du ha?</h3><div class="grid">
+        <button data-nv="l" style="flex-direction:column;padding:18px"><span style="font-size:44px">🧒</span>Barnfrågor<span class="liten-text">Lättare</span></button>
+        <button data-nv="s" style="flex-direction:column;padding:18px"><span style="font-size:44px">🧑</span>Vuxenfrågor<span class="liten-text">Svårare</span></button></div></div>`;
+      el.querySelectorAll("[data-nv]").forEach((b) => (b.onclick = () => { niva = b.dataset.nv; J.ls.set("jul.quiz.niva", niva); anmal(); rita(); }));
+      return;
+    }
+    const sp = spelare();
+    const vardRad = `<div class="rad" style="justify-content:space-between;margin-bottom:12px"><span class="chip">${niva === "s" ? "🧑 Vuxenfrågor" : "🧒 Barnfrågor"} · <button class="liten sek" id="bytniva" style="min-height:28px;padding:2px 8px">byt</button></span>
+      <label class="chip" style="margin:0;cursor:pointer"><input type="checkbox" id="vard" ${vard ? "checked" : ""} style="width:18px;min-height:18px;margin:0"> Jag är värd</label></div>`;
+
+    if (Q.fas === "lobby") {
+      el.innerHTML = vardRad + `<div class="kort"><h2>Väntar på att quizet ska starta</h2><p>${sp.length} spelare är med:</p>
+        <div class="rad">${sp.map((s) => `<span class="chip" style="background:var(--gran3);font-size:16px">${s.nv === "s" ? "🧑" : "🧒"} ${esc(s.n)}</span>`).join("") || '<span class="hint">Ingen än</span>'}</div>
+        <p class="liten-text" style="margin-top:12px">Fler kan gå med genom att öppna Julquizet och skriva samma lagnamn. ${F.length} frågor, ${TID} sekunder per fråga. Rätt svar = 1 poäng, snabbt rätt svar (under 10 s) = 2 poäng.</p>
+        ${vard ? `<button id="starta">Starta quizet</button>` : `<p><b>Värden startar quizet.</b></p>`}</div>`;
+    } else if (Q.fas === "fraga" || Q.fas === "svar") {
+      const A = alt(Q.i, niva), mitt = svarAv(J.me.pid, Q.i), visa = Q.fas === "svar";
+      const antal = sp.filter((s) => svarAv(s.pid, Q.i)).length;
+      el.innerHTML = vardRad + `<div class="kort" style="background:var(--gran2);color:var(--sno)">
+        <div class="rad" style="justify-content:space-between"><b>Fråga ${Q.i + 1} av ${F.length}</b>${visa ? "" : '<span id="tid" class="chip"></span>'}</div>
+        <p class="stor-fraga">${esc(A.text)}</p><div class="bar"><i id="tidbar" style="width:100%"></i></div>
+        <div class="svar">${A.val.map((o, k) => `<button data-v="${k}" class="${mitt && mitt.v === k ? "vald" : ""} ${visa ? (o.ratt ? "ratt" : mitt && mitt.v === k ? "fel" : "") : ""}" ${mitt || visa ? "disabled" : ""}>${esc(o.x)}</button>`).join("")}</div>
+        <p style="margin-top:12px">${visa ? (mitt ? (A.val[mitt.v].ratt ? `<b>Rätt! +${mitt.ms < 10000 ? 2 : 1}</b>` : "<b>Tyvärr fel.</b>") : "Du hann inte svara.") : mitt ? "Svar inskickat! Vänta på de andra …" : "Välj ett svar."} <span class="hint">${antal} av ${sp.length} har svarat.</span></p>
+        ${vard ? `<div class="rad">${visa ? `<button id="nasta">${Q.i + 1 < F.length ? "Nästa fråga" : "Visa resultat"}</button>` : `<button id="visa">Visa rätt svar</button>`}</div>` : ""}</div>
+        ${visa ? `<div class="panel" style="margin-top:14px"><h3>Ställning</h3><ol class="tabell" style="list-style:none;padding:0;margin:0">${tabell(Q.i).map((s) => `<li><span>${esc(s.n)}</span><b>${s.p}</b></li>`).join("")}</ol></div>` : ""}`;
+      if (!visa) {
+        const upd = () => {
+          const kvar = Math.max(0, TID - (Date.now() - Q.t) / 1000);
+          const t = document.getElementById("tid"), b = document.getElementById("tidbar");
+          if (t) t.textContent = Math.ceil(kvar) + " s"; if (b) b.style.width = (kvar / TID) * 100 + "%";
+          if (kvar <= 0) { clearInterval(tick); el.querySelectorAll("[data-v]").forEach((x) => (x.disabled = true)); if (vard && q().fas === "fraga" && q().i === Q.i) J.set({ q: { ...Q, fas: "svar" } }); }
+        };
+        upd(); tick = setInterval(upd, 250);
+        if (vard && sp.length && antal >= sp.length) setTimeout(() => { if (q().fas === "fraga" && q().i === Q.i) J.set({ q: { ...Q, fas: "svar" } }); }, 1200);
+      }
+    } else {
+      const t = tabell(F.length);
+      el.innerHTML = vardRad + `<div class="kort vinst"><div class="stor">🏆</div><h2>${t[0] ? esc(t[0].n) + " vann!" : "Quizet är slut"}</h2>
+        <ol class="tabell" style="list-style:none;padding:0;margin:16px auto;max-width:420px;text-align:left;color:var(--ink)">${t.map((s, i) => `<li style="${i ? "background:#efe7da" : ""}"><span>${["🥇", "🥈", "🥉"][i] || i + 1 + "."} ${esc(s.n)}</span><b>${s.p} p</b></li>`).join("")}</ol>
+        <div class="rad" style="justify-content:center">${vard ? `<button id="nytt">Nytt quiz</button>` : ""}<a class="knapp" href="../../index.html">Till alla spel</a></div></div>`;
+    }
+    const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+    on("bytniva", () => { niva = null; J.ls.del("jul.quiz.niva"); rita(); });
+    const v = document.getElementById("vard"); if (v) v.onchange = () => { vard = v.checked; J.ls.set("jul.quiz.vard", vard); rita(); };
+    on("starta", () => J.set({ q: { fas: "fraga", i: 0, t: Date.now() } }));
+    on("visa", () => J.set({ q: { ...q(), fas: "svar" } }));
+    on("nasta", () => { const Q2 = q(); J.set({ q: Q2.i + 1 < F.length ? { fas: "fraga", i: Q2.i + 1, t: Date.now() } : { ...Q2, fas: "slut" } }); });
+    on("nytt", (e) => J.bekrafta(e.target, () => { const p = { q: { fas: "lobby", i: 0, t: 0 } }; Object.keys(J.doc).filter((k) => k.startsWith("a_")).forEach((k) => (p[k] = null)); J.set(p); }));
+    el.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => {
+      const Q2 = q(); if (Q2.fas !== "fraga" || svarAv(J.me.pid, Q2.i)) return;
+      J.set({ [`a_${J.me.pid}_${Q2.i}`]: { v: +b.dataset.v, nv: niva, ms: Date.now() - Q2.t } });
+    }));
+  }
+  J.init({ game: "julquiz", namn: "Julquizet", poll: 1200, onChange: rita, onJoin: anmal });
+  anmal();
+}
+</script>
+</body>
+</html>

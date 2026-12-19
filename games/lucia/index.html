@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luciatågets hemlighet – Julspelet</title>
+<meta name="description" content="Detektivspel på svenska: lussekatterna har försvunnit före luciatåget. Förhör de misstänkta, samla ledtrådar i detektivboken och peka ut vem som tog dem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main id="spel"><p>Laddar spelet …</p></main>
+<script src="../../shared/core.js"></script>
+<script src="../../shared/story.js"></script>
+<script>
+{
+  const tillbaka = ["Tillbaka till torget", "torget"];
+  JulStory({
+    game: "lucia",
+    namn: "Luciatågets hemlighet",
+    start: "start",
+    items: { forstoring: ["🔍", "Förstoringsglas"] },
+    framsteg: (st) => `${st.klu.length}/6 ledtrådar`,
+    ledtradar: {
+      spar: "Små fotspår i mjölet – bara lika stora som en tumme. Någon mycket liten har varit här.",
+      trad: "En röd ulltråd satt fast i fönsterhaken. Den har en gul saffransfläck.",
+      mans: "Katten Måns sov i sin korg hela natten. Bagare Berit hörde honom snarka.",
+      sam: "Stjärngossen Sam övade sånger i kyrkan hela kvällen. Kantorn var med honom.",
+      lisa: "Lärlingen Lisa har mjöl på händerna, men hon bakade ju. Hon har en blå sjal, inte röd.",
+      smulor: "Ett spår av smulor leder upp till höloftet i ladan, där det luktar saffran.",
+    },
+    nodes: {
+      start: {
+        titel: "Bageriet, tidigt på luciamorgonen", bild: "🕯️", farg: "#8f1820",
+        eff: (st, c) => c.give("forstoring"),
+        t: "Bagare Berit står i dörren med tårar i ögonen.\n\n– Alla lussekatterna är borta! 48 stycken, nybakade i går kväll. Luciatåget börjar om en timme och då ska alla få en lussekatt!\n\nHon ger dig ett förstoringsglas. – Du är byns bästa detektiv. Hjälp mig!",
+        val: [["Börja utreda", "torget"]],
+      },
+      torget: {
+        titel: "Torget", bild: "🏘️", farg: "#173a5a",
+        t: (st) => `Var vill du leta? Ju fler ledtrådar du hittar, desto säkrare blir du. (Du har ${st.klu.length} av 6.)`,
+        val: (st) => [
+          ["Undersök bageriet", "bageri"],
+          ["Prata med katten Måns", "mans"],
+          ["Gå till kyrkan och hitta stjärngossen Sam", "kyrka"],
+          ["Förhör lärlingen Lisa", "lisa"],
+          ["Titta i ladan", "lada"],
+          ["Jag vet vem det är!", "anklaga"],
+        ],
+      },
+      bageri: {
+        titel: "Bageriet", bild: "🥖", farg: "#8f1820",
+        t: (st, c) => (c.harLedtrad("spar") && c.harLedtrad("trad") ? "Du har redan undersökt bageriet noga." : "Tomma plåtar överallt. Var ska du titta med förstoringsglaset?"),
+        val: (st, c) => [
+          ...(!c.harLedtrad("spar") ? [["Titta på golvet", "bageri_golv"]] : []),
+          ...(!c.harLedtrad("trad") ? [["Titta på fönstret", "bageri_fonster"]] : []),
+          tillbaka,
+        ],
+      },
+      bageri_golv: { titel: "Golvet", bild: "👣", farg: "#8f1820", eff: (st, c) => c.ledtrad("spar"),
+        t: "I mjölet på golvet syns pyttesmå fotspår! De är inte större än en tumme. Det är definitivt inte en vuxen människa.", val: [["Fortsätt i bageriet", "bageri"], tillbaka] },
+      bageri_fonster: { titel: "Fönstret", bild: "🪟", farg: "#8f1820", eff: (st, c) => c.ledtrad("trad"),
+        t: "Fönstret står på glänt. I haken sitter en liten röd ulltråd – med en gul fläck. Saffran?", val: [["Fortsätt i bageriet", "bageri"], tillbaka] },
+      mans: { titel: "Katten Måns", bild: "🐈", farg: "#6b4a2b", eff: (st, c) => c.ledtrad("mans"),
+        t: "Måns gäspar stort. – Mjau. (Berit ropar från bageriet: – Måns sov i sin korg hela natten, han snarkade så att jag inte kunde sova!)\n\nKatter äter förresten inte lussekatter.", val: [tillbaka] },
+      kyrka: { titel: "Kyrkan", bild: "⛪", farg: "#3b3f6b", eff: (st, c) => c.ledtrad("sam"),
+        t: "Stjärngossen Sam har sin strutformade hatt på sig och övar ”Staffan var en stalledräng”.\n\n– Jag var här hela kvällen! säger han. Kantorn nickar. – Det stämmer, vi övade till sent.", val: [tillbaka] },
+      lisa: { titel: "Lärlingen Lisa", bild: "👩‍🍳", farg: "#2f5f7c", eff: (st, c) => c.ledtrad("lisa"),
+        t: "Lisa har mjöl upp till armbågarna. – Klart jag har mjöl på mig, jag bakade ju alla lussekatterna med Berit! Hon drar sin blå sjal tätare om sig. – Jag gick hem klockan nio.", val: [tillbaka] },
+      lada: {
+        titel: "Ladan", bild: "🛖", farg: "#5a3a1e",
+        t: (st, c) => (c.harLedtrad("smulor") ? "Smulspåret leder fortfarande upp mot höloftet. Det luktar saffran." : "Det är tyst i ladan. Men vad är det där på golvet?"),
+        val: (st, c) => [...(!c.harLedtrad("smulor") ? [["Titta närmare på golvet", "lada_smulor"]] : []), tillbaka],
+      },
+      lada_smulor: { titel: "Smulspår", bild: "🍞", farg: "#5a3a1e", eff: (st, c) => c.ledtrad("smulor"),
+        t: "Gula smulor! De leder i en rak linje upp för stegen mot höloftet. Där uppe hör du någon som smaskar …\n\nVem bor egentligen på höloftet i en lada? Någon liten, med röd luva …", val: [tillbaka] },
+      anklaga: {
+        titel: "Vem tog lussekatterna?", bild: "🔍", farg: "#21324a",
+        t: (st) => `Tänk efter! Titta i detektivboken. ${st.klu.length < 4 ? "Du har inte så många ledtrådar än – vill du verkligen gissa nu?" : "Peka ut den skyldige."}`,
+        val: [["Katten Måns", "fel_mans"], ["Stjärngossen Sam", "fel_sam"], ["Lärlingen Lisa", "fel_lisa"], ["Gårdstomten som bor på höloftet", "ratt"], ["Jag vill leta mer", "torget"]],
+      },
+      fel_mans: { titel: "Fel!", bild: "😾", farg: "#4a1d1d", eff: (st) => { st.f.fel = (st.f.fel || 0) + 1; },
+        t: "Måns ser förolämpad ut. Han sov ju hela natten – och katter gillar inte ens saffran. Försök igen!", val: [["Tillbaka till utredningen", "torget"]] },
+      fel_sam: { titel: "Fel!", bild: "⭐", farg: "#4a1d1d", eff: (st) => { st.f.fel = (st.f.fel || 0) + 1; },
+        t: "Sam var i kyrkan hela kvällen och kantorn såg honom. Han har ett alibi! Försök igen.", val: [["Tillbaka till utredningen", "torget"]] },
+      fel_lisa: { titel: "Fel!", bild: "🧣", farg: "#4a1d1d", eff: (st) => { st.f.fel = (st.f.fel || 0) + 1; },
+        t: "Lisa har förstås mjöl på sig – hon bakade ju! Och hennes sjal är blå, inte röd. Försök igen.", val: [["Tillbaka till utredningen", "torget"]] },
+      ratt: {
+        titel: "Mysteriet löst!", bild: "🎅", farg: "#1d6a4c", slut: true,
+        t: "Du klättrar upp på höloftet. Där sitter gårdstomten med sin röda luva, omgiven av lussekatter – och han har bara ätit en enda!\n\n– Förlåt, säger han. Jag ville bara smaka en … och sen ville jag gömma resten så att ingen skulle se att en fattades.\n\nAlla 47 lussekatter kommer fram i tid. Luciatåget sjunger, och gårdstomten får gå sist i tåget med en stor gröt som tack för att han ångrade sig. Du är en mästerdetektiv!",
+      },
+    },
+  });
+}
+</script>
+</body>
+</html>

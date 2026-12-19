@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Julklappsrimmen – Julspelet</title>
+<meta name="description" content="Gissa julklappen från rimmet och skriv egna julklappsrim som laget får gissa och rösta på. En svensk jultradition som ordlek för hela familjen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.flikar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.paket{position:relative;background:var(--rod);color:#fff;border-radius:16px;padding:22px 20px 18px;margin-bottom:14px}
+.paket::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:16px;transform:translateX(-50%);background:var(--guld);opacity:.85;pointer-events:none}
+.paket > *{position:relative}
+.paket .rim{font-size:21px;font-style:italic;background:#7a141b;padding:12px 14px;border-radius:10px;white-space:pre-line}
+.paket .rad button{background:var(--sno)}
+.paket .rad button.ratt{background:#7ee08a}.paket .rad button.fel{background:#ffb3ad}
+.lista li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main>
+  <h1 style="margin-bottom:4px">Julklappsrimmen</h1>
+  <p>På julafton ska varje klapp ha ett rim! Gissa vad som ligger i paketen – och skriv egna rim som laget får gissa.</p>
+  <div class="flikar" role="tablist">
+    <button id="flik-gissa" role="tab">Gissa klappen</button>
+    <button id="flik-skriv" class="sek" role="tab">Rimverkstaden</button>
+    <button id="flik-lista" class="sek" role="tab">Poängtavla</button>
+  </div>
+  <div id="vy"></div>
+</main>
+<script src="../../shared/core.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc;
+  const RIM = [
+    ["Mjuk och lång och randig är jag,\nrunt din hals en kall vinterdag.", "Halsduk", ["Vantar", "Mössa"]],
+    ["Jag har sidor och jag har ord,\njag tar dig med till drakars jord.", "Bok", ["Pussel", "Film"]],
+    ["Tusen bitar i en låda –\nlägg dem rätt, så får du skåda!", "Pussel", ["Lego", "Kortlek"]],
+    ["Två och två de värmer dina tår,\nsätt på dem innan ut i snön du går.", "Strumpor", ["Skor", "Vantar"]],
+    ["Jag studsar och rullar och flyger i mål,\nsparka på mig – så blir det jubelvrål!", "Fotboll", ["Hjälm", "Pingisrack"]],
+    ["Små klossar i rött och blått,\nav dem kan du bygga ett helt slott.", "Byggklossar", ["Kritor", "Dominobrickor"]],
+    ["Jag tickar på din arm hela dagen lång,\noch säger när det är dags för läggdags sång.", "Klocka", ["Armband", "Ficklampa"]],
+    ["Pensel och färg i en liten låda,\nmåla blommor, hav och berg att skåda.", "Vattenfärger", ["Tuschpennor", "Lera"]],
+    ["Ner för backen far du som en vind,\nmed snö i ansiktet och röd om din kind.", "Pulka", ["Skidor", "Cykel"]],
+    ["Jag spelar musik direkt i ditt öra,\nbara du – ingen annan kan höra.", "Hörlurar", ["Radio", "Mobil"]],
+  ];
+  const vy = document.getElementById("vy");
+  let flik = "gissa";
+  let mina = J.ls.get("jul.rim.svar", {}); // index -> valt alternativ
+  let gissade = J.ls.get("jul.rim.gissade", {}); // rim-id -> true
+  const alt = (i) => J.blanda([RIM[i][1], ...RIM[i][2]], i * 31 + 5);
+
+  function minPoang() {
+    const g = Object.entries(mina).filter(([i, v]) => RIM[i] && RIM[i][1] === v).length;
+    return { g, r: Object.values(gissade).filter(Boolean).length };
+  }
+  function sparaPoang() {
+    const p = minPoang(), k = "p_" + J.me.pid, prev = J.doc[k];
+    if (!prev || prev.g !== p.g || prev.r !== p.r || prev.n !== J.me.namn) J.set({ [k]: { n: J.me.namn || "Någon", g: p.g, r: p.r } });
+  }
+  const egnaRim = () => Object.entries(J.doc).filter(([k]) => k.startsWith("r_")).map(([k, v]) => ({ id: k.slice(2), ...v })).sort((a, b) => b.at - a.at);
+  const roster = (id) => Object.keys(J.doc).filter((k) => k.startsWith(`v_${id}_`)).length;
+
+  function rita() {
+    ["gissa", "skriv", "lista"].forEach((f) => { const b = document.getElementById("flik-" + f); b.className = f === flik ? "" : "sek"; b.setAttribute("aria-selected", f === flik); });
+    const p = minPoang();
+    J.progress(`${p.g}/10 rim`, Math.min(3, Math.floor(p.g / 3)));
+    if (flik === "gissa") {
+      J.render(vy, `<p class="chip" style="margin-bottom:12px">Du har ${p.g} av ${RIM.length} rätt</p>` + RIM.map((r, i) => {
+        const val = mina[i];
+        return `<div class="paket"><p style="margin:0 0 6px;font-weight:800">Paket ${i + 1}</p><div class="rim">${esc(r[0])}</div>
+          <div class="rad" style="margin-top:10px">${alt(i).map((a) => `<button data-g="${i}" data-a="${esc(a)}" class="${val ? (a === r[1] ? "ratt" : a === val ? "fel" : "") : ""}" ${val ? "disabled" : ""}>${esc(a)}</button>`).join("")}</div>
+          ${val ? `<p style="margin:8px 0 0;font-weight:800">${val === r[1] ? "Rätt! 🎁" : `Det var ${esc(r[1].toLowerCase())}!`}</p>` : ""}</div>`;
+      }).join("") + `<button class="sek" id="omg">Gissa alla igen</button>`);
+      vy.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { mina[b.dataset.g] = b.dataset.a; J.ls.set("jul.rim.svar", mina); sparaPoang(); rita(); }));
+      const om = vy.querySelector("#omg"); om.onclick = () => J.bekrafta(om, () => { mina = {}; J.ls.set("jul.rim.svar", mina); sparaPoang(); rita(); });
+    } else if (flik === "skriv") {
+      const lista = egnaRim();
+      J.render(vy, `<form class="kort" id="rf"><h2>Skriv ett eget julklappsrim</h2><p>Tänk på en klapp och skriv ett rim om den – utan att säga vad det är! Laget får gissa.</p>
+        <label for="r-klapp">Vad är klappen? (hemligt)</label><input id="r-klapp" maxlength="30" autocomplete="off" placeholder="t.ex. Mössa">
+        <label for="r-rim">Ditt rim</label><textarea id="r-rim" rows="3" maxlength="200" placeholder="Jag är varm och sitter på ditt huvud …"></textarea>
+        <p id="r-fel" class="fel-text" role="alert"></p><button type="submit">Lägg under granen</button></form>
+        <h2 style="margin-top:22px">Under granen (${lista.length})</h2>
+        ${lista.length ? lista.map((r) => {
+          const egen = r.pid === J.me.pid, klar = gissade[r.id], visad = J.ls.get("jul.rim.visa." + r.id, false), minRost = J.doc[`v_${r.id}_${J.me.pid}`];
+          return `<div class="paket"><p style="margin:0 0 6px;font-weight:800">Från ${esc(r.av)}</p><div class="rim">${esc(r.rim)}</div>
+            ${egen || klar || visad ? `<p style="margin:8px 0 0;font-weight:800">Klappen: ${esc(r.klapp)} ${klar ? "– du gissade rätt! 🎁" : ""}</p>` :
+              `<form class="rad" data-gf="${r.id}" style="margin-top:10px"><input id="g-${r.id}" autocomplete="off" placeholder="Din gissning" style="flex:1 1 180px" aria-label="Din gissning"><button type="submit">Gissa</button><button type="button" data-visa="${r.id}" class="sek" style="background:rgba(0,0,0,.3);color:#fff">Visa svaret</button></form><p id="gr-${r.id}" style="margin:6px 0 0;font-weight:800" role="alert"></p>`}
+            <div class="rad" style="margin-top:10px"><button class="liten" data-rost="${r.id}" ${egen ? "disabled" : ""}>${minRost ? "★ Du gillar" : "☆ Gilla"} (${roster(r.id)})</button>
+            ${egen ? `<button class="liten" data-tabort="${r.id}">Ta bort</button>` : ""}</div></div>`;
+        }).join("") : '<p class="hint">Inga rim än. Bli först!</p>'}`);
+      vy.querySelector("#rf").onsubmit = (e) => {
+        e.preventDefault();
+        const klapp = vy.querySelector("#r-klapp").value.trim(), rim = vy.querySelector("#r-rim").value.trim();
+        if (!klapp || !rim) { vy.querySelector("#r-fel").textContent = "Skriv både klappen och rimmet."; return; }
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        vy.querySelector("#r-klapp").value = ""; vy.querySelector("#r-rim").value = "";
+        J.set({ ["r_" + id]: { av: J.me.namn || "Någon", pid: J.me.pid, klapp, rim, at: Date.now() } });
+      };
+      vy.querySelectorAll("[data-gf]").forEach((f) => (f.onsubmit = (e) => {
+        e.preventDefault();
+        const id = f.dataset.gf, r = J.doc["r_" + id], g = vy.querySelector("#g-" + id).value;
+        const ok = J.norm(g) === J.norm(r.klapp) || (J.norm(g).length > 3 && J.norm(r.klapp).includes(J.norm(g)));
+        if (ok) { gissade[id] = true; J.ls.set("jul.rim.gissade", gissade); sparaPoang(); rita(); }
+        else vy.querySelector("#gr-" + id).textContent = "Inte rätt – försök igen!";
+      }));
+      vy.querySelectorAll("[data-visa]").forEach((b) => (b.onclick = () => { J.ls.set("jul.rim.visa." + b.dataset.visa, true); rita(); }));
+      vy.querySelectorAll("[data-rost]").forEach((b) => (b.onclick = () => { const k = `v_${b.dataset.rost}_${J.me.pid}`; J.set({ [k]: J.doc[k] ? null : 1 }); }));
+      vy.querySelectorAll("[data-tabort]").forEach((b) => (b.onclick = () => J.bekrafta(b, () => {
+        const id = b.dataset.tabort, p = { ["r_" + id]: null }; Object.keys(J.doc).filter((k) => k.startsWith(`v_${id}_`)).forEach((k) => (p[k] = null)); J.set(p);
+      })));
+    } else {
+      const spel = Object.entries(J.doc).filter(([k]) => k.startsWith("p_")).map(([, v]) => v).sort((a, b) => b.g + b.r - (a.g + a.r));
+      const topp = egnaRim().map((r) => ({ ...r, v: roster(r.id) })).filter((r) => r.v).sort((a, b) => b.v - a.v).slice(0, 5);
+      J.render(vy, `<div class="grid"><div class="panel"><h3>Poäng</h3><ol class="lista" style="list-style:none;padding:0;margin:0">${spel.length ? spel.map((s) => `<li><span>${esc(s.n)}</span><span>${s.g} + ${s.r} = <b>${s.g + s.r}</b></span></li>`).join("") : "<li>Inga poäng än</li>"}</ol>
+        <p class="hint" style="margin-top:8px">Poäng = rätt i ”Gissa klappen” + rätt gissade rim i Rimverkstaden.</p></div>
+        <div class="panel"><h3>Lagets favoritrim</h3>${topp.length ? topp.map((r) => `<p style="white-space:pre-line;margin:0 0 10px"><b>★ ${r.v}</b> – ${esc(r.av)}<br><i>${esc(r.rim)}</i></p>`).join("") : '<p class="hint">Gilla rim i Rimverkstaden så syns de här.</p>'}</div></div>`);
+    }
+  }
+  ["gissa", "skriv", "lista"].forEach((f) => (document.getElementById("flik-" + f).onclick = () => { flik = f; rita(); }));
+  J.init({ game: "julklappsrim", namn: "Julklappsrimmen", onChange: rita, onJoin: sparaPoang });
+}
+</script>
+</body>
+</html>

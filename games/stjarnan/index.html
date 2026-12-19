@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jakten på julstjärnan – Julspelet</title>
+<meta name="description" content="Välj-din-väg-äventyr på svenska: hitta den gyllene stjärnan som blåst ner från byns julgran. Gåtor, föremål och ett troll i en grotta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main id="spel"><p>Laddar spelet …</p></main>
+<script src="../../shared/core.js"></script>
+<script src="../../shared/story.js"></script>
+<script>
+JulStory({
+  game: "stjarnan",
+  namn: "Jakten på julstjärnan",
+  start: "start",
+  items: { lussekatt: ["🥐", "Lussekatt"], morot: ["🥕", "Morot"], karta: ["🗺️", "Karta"], lykta: ["🏮", "Lykta"], stjarna: ["⭐", "Gyllene stjärnan"] },
+  framsteg: (st) => `${st.inv.length} föremål`,
+  nodes: {
+    start: {
+      titel: "Torget i Snöby", bild: "🎄", farg: "#173a5a",
+      t: (st, c) => c.has("stjarna")
+        ? "Du är tillbaka på torget med den gyllene stjärnan i händerna. Alla i byn håller andan!"
+        : "Det är julafton i byn Snöby. Men oj! Den gyllene stjärnan har blåst ner från julgranen på torget och rullat iväg ut i skogen. Utan stjärnan kan julen inte börja.\n\nDu drar på dig mössan och vantarna. Vart går du?",
+      val: (st, c) => c.has("stjarna")
+        ? [["Klättra upp och sätt stjärnan i granen", "torget"]]
+        : [["Prata med snögubben Sixten", "snogubbe"], ["Följ spåren in i skogen", "skog"], ["Gå in i bageriet och värm dig", "bageri"]],
+    },
+    bageri: {
+      titel: "Bageriet", bild: "🧁", farg: "#8f1820",
+      eff: (st, c) => c.give("lussekatt"),
+      t: "Det doftar saffran och kanel. Bagare Berit ler och ger dig en nybakad lussekatt.\n\n– Ta den med dig, viskar hon. Jag har hört att trollet i grottan älskar lussekatter.",
+      val: [["Tacka Berit och gå ut på torget igen", "start"]],
+    },
+    snogubbe: {
+      titel: "Snögubben Sixten", bild: (st) => (st.f.nasa ? "⛄" : "☃️"), farg: "#3b6e8f",
+      t: (st, c) => st.f.nasa
+        ? "Sixten ler med hela snöansiktet. – Tack för näsan! Kartan visar vägen till Tomtemors stuga, där stigen annars är igensnöad."
+        : c.has("morot")
+          ? "Sixten tittar på moroten i din hand. – Är det … min näsa?!"
+          : "Sixten ser ledsen ut. – Någon har tagit min morotsnäsa! Hittar du den ska jag ge dig något fint.",
+      val: (st, c) => [
+        ...(c.has("morot") && !st.f.nasa ? [["Ge Sixten moroten", "snogubbe_tack"]] : []),
+        ["Gå tillbaka till torget", "start"],
+        ["Gå in i skogen", "skog"],
+      ],
+    },
+    snogubbe_tack: {
+      titel: "Snögubben Sixten", bild: "⛄", farg: "#3b6e8f",
+      eff: (st, c) => { c.take("morot"); st.f.nasa = 1; c.give("karta"); },
+      t: "Du trycker fast moroten. – Atjo! Nu kan jag lukta igen! säger Sixten och ger dig en gammal karta. – Den visar vägen till Tomtemors stuga.",
+      val: [["Gå in i skogen", "skog"], ["Gå till torget", "start"]],
+    },
+    skog: {
+      titel: "Vägskälet i skogen", bild: "🌲", farg: "#14402c",
+      t: "Du står vid en vägskylt mitt i den snöiga skogen. Spår av små tassar går åt alla håll.",
+      val: (st, c) => [
+        ["Vänster: Frusna sjön", "sjo"],
+        ["Höger: Mörka grottan", "grotta"],
+        ["Rakt fram: Tomtemors stuga", c.has("karta") ? "stuga" : "vilse"],
+        ["Tillbaka till byn", "start"],
+      ],
+    },
+    vilse: {
+      titel: "Igensnöad stig", bild: "🌨️", farg: "#5a7a8c",
+      t: "Stigen försvinner i snön och du går runt i cirklar. Till slut är du tillbaka vid skylten. Du skulle behöva en karta!",
+      val: [["Gå tillbaka till vägskälet", "skog"]],
+    },
+    sjo: {
+      titel: "Frusna sjön", bild: (st) => (st.f.morot ? "⛸️" : "🐇"), farg: "#2f5f7c",
+      t: (st) => st.f.morot
+        ? "Haren åker skridskor i stora åttor och vinkar glatt till dig."
+        : "Ute på isen sitter en liten hare och gnager på en morot.\n\n– Den här hittade jag vid snögubben, säger haren. Du får den om du klarar min gåta!",
+      gata: (st) => (st.f.morot ? null : { q: "Jag är vit, faller från himlen och smälter i handen. Vad är jag?", svar: ["snö", "snöflinga", "snöflingor"], ok: "sjo_morot" }),
+      val: [["Gå tillbaka till vägskälet", "skog"]],
+    },
+    sjo_morot: {
+      titel: "Frusna sjön", bild: "🥕", farg: "#2f5f7c",
+      eff: (st, c) => { st.f.morot = 1; c.give("morot"); },
+      t: "– Snö! Rätt! piper haren och ger dig moroten. Nu kan du kanske hjälpa någon som saknar sin näsa …",
+      val: [["Gå tillbaka till vägskälet", "skog"]],
+    },
+    stuga: {
+      titel: "Tomtemors stuga", bild: "🏡", farg: "#6b3a1e",
+      t: (st, c) => c.has("lykta")
+        ? "Tomtemor bjuder på varm choklad. – Lyktan lyser upp även de mörkaste grottor, säger hon."
+        : "Tomtemor öppnar dörren. – Välkommen in i värmen! Vill du låna min lykta får du svara på en gåta.",
+      gata: (st, c) => (c.has("lykta") ? null : { q: "Vad blir blötare ju mer det torkar?", svar: ["handduk", "handdukar", "en handduk"], ok: "stuga_lykta" }),
+      val: [["Gå tillbaka till vägskälet", "skog"]],
+    },
+    stuga_lykta: {
+      titel: "Tomtemors stuga", bild: "🏮", farg: "#6b3a1e",
+      eff: (st, c) => c.give("lykta"),
+      t: "– En handduk, javisst! skrattar Tomtemor och ger dig sin lykta. – Var försiktig i grottan.",
+      val: [["Gå tillbaka till vägskälet", "skog"]],
+    },
+    grotta: {
+      titel: "Mörka grottan", bild: (st, c) => (c.has("lykta") ? "🧌" : "🌑"), farg: "#1d1a24", mark: "#3a3344",
+      t: (st, c) => !c.has("lykta")
+        ? "Det är kolsvart i grottan. Du ser inte ens handen framför dig. Du behöver något som lyser."
+        : c.has("stjarna")
+          ? "Trollet Truls sitter och sjunger julsånger för sig själv. Han verkar nöjd."
+          : "Lyktan lyser upp grottan. Där sitter trollet Truls och kramar den gyllene stjärnan!\n\n– Min stjärna! Den är så blank. Den får du inte! … om du inte har något gott, eller vinner en gåtduell.",
+      val: (st, c) => !c.has("lykta") || c.has("stjarna")
+        ? [["Gå tillbaka till vägskälet", "skog"]]
+        : [...(c.has("lussekatt") ? [["Ge Truls lussekatten", "troll_glad"]] : []), ["Utmana Truls på gåtduell", "troll_gata1"], ["Smyg ut igen", "skog"]],
+    },
+    troll_gata1: {
+      titel: "Gåtduellen", bild: "🧌", farg: "#1d1a24", mark: "#3a3344",
+      t: "– Gåtor! Härligt! Truls gnuggar händerna. – Två rätt så får du stjärnan. Första gåtan:",
+      gata: { q: "Jag har tänder men kan inte bita. Vad är jag?", svar: ["kam", "en kam", "kammar"], ok: "troll_gata2", fel: "Truls fnissar. – Fel! Försök igen." },
+      val: [["Ge upp och smyg ut", "skog"]],
+    },
+    troll_gata2: {
+      titel: "Gåtduellen", bild: "🧌", farg: "#1d1a24", mark: "#3a3344",
+      t: "– Hmpf. En kam. Rätt. Andra gåtan, och den är svår:",
+      gata: { q: "Vilket djur drar Tomtens släde?", svar: ["ren", "renar", "renen", "renarna"], ok: "troll_vinn", fel: "– Ha! Fel! Tänk på Rudolf …" },
+      val: [["Ge upp och smyg ut", "skog"]],
+    },
+    troll_glad: {
+      titel: "Truls blir glad", bild: "⭐", farg: "#1d1a24", mark: "#3a3344",
+      eff: (st, c) => { c.take("lussekatt"); c.give("stjarna"); },
+      t: "Truls nosar på lussekatten. – Saffran! Mitt favoritgodis! Han äter upp den i två tuggor och räcker dig stjärnan. – Byte är byte. God jul!",
+      val: [["Skynda hem till byn", "start"]],
+    },
+    troll_vinn: {
+      titel: "Du vann!", bild: "⭐", farg: "#1d1a24", mark: "#3a3344",
+      eff: (st, c) => c.give("stjarna"),
+      t: "– Två rätt … Truls suckar men ler. – Du är smart. Här är stjärnan. Häls till byn!",
+      val: [["Skynda hem till byn", "start"]],
+    },
+    torget: {
+      titel: "Stjärnan lyser!", bild: "🌟", farg: "#173a5a", slut: true,
+      eff: (st, c) => c.take("stjarna"),
+      t: "Hela byn väntar på torget. Du klättrar upp för stegen och sätter stjärnan i toppen av granen. Den tänds och lyser över hela Snöby!\n\nAlla jublar. Nu kan julen börja. God jul!",
+    },
+  },
+});
+</script>
+</body>
+</html>

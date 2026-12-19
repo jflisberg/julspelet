@@ -1,0 +1,10 @@
+{
+  "name": "julspelet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tio svenska julspel med lag, autosparning och synk via Netlify Functions + Blobs",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

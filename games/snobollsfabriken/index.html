@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snöbollsfabriken – Julspelet</title>
+<meta name="description" content="Programmering för barn: ge snöroboten kommandon med pilar och upprepningar så att den samlar snöbollar och bygger en snögubbe. Laget jämför sina kortaste program.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.lay{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,320px);align-items:start}
+@media(max-width:820px){.lay{grid-template-columns:minmax(0,1fr)}}
+.bord{display:grid;gap:3px;background:#b9d3de;padding:6px;border-radius:16px;margin:0 auto;border:4px solid var(--sno)}
+.ruta{aspect-ratio:1;display:grid;place-items:center;background:#f7fbfd;border-radius:6px;font-size:clamp(18px,5vw,34px);line-height:1;position:relative}
+.ruta.v{background:#dfeee6}
+.ruta.spar::after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#9cc6d8}
+.prog{display:flex;flex-wrap:wrap;gap:6px;min-height:60px;background:var(--sno);border-radius:12px;padding:8px;align-items:center}
+.blk{display:inline-flex;align-items:center;gap:2px;background:var(--rod);color:#fff;border-radius:10px;padding:0;min-height:48px;overflow:hidden}
+.blk button{background:none;color:#fff;min-height:48px;padding:6px 10px;border-radius:0}
+.blk .n{background:rgba(0,0,0,.25);font-size:15px;padding:6px 9px}
+.blk.akt{outline:3px solid var(--guld)}
+.palett{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.palett button{font-size:22px;min-width:56px}
+.tom-prog{color:#6b6157;font-size:15px;padding:0 6px}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main>
+  <div class="lay">
+    <section>
+      <div class="rad" style="justify-content:space-between;margin-bottom:8px">
+        <h2 id="niva" style="margin:0">Snöbollsfabriken</h2>
+        <span class="chip" id="max"></span>
+      </div>
+      <p id="uppdrag" style="margin:0 0 10px"></p>
+      <div class="bord" id="bord"></div>
+      <div class="meddelande" id="medd" aria-live="polite" style="min-height:0"></div>
+    </section>
+    <aside class="panel">
+      <h3>Ditt program</h3>
+      <div class="prog" id="prog" aria-label="Program"></div>
+      <p class="hint" style="margin:6px 0 0">Tryck på en pil för att lägga till ett block. Tryck på <b>×1</b> för att upprepa blocket fler gånger. Tryck på pilen i ett block för att ta bort det.</p>
+      <div class="palett">
+        <button data-add="u" aria-label="Upp">⬆️</button><button data-add="r" aria-label="Höger">➡️</button><button data-add="d" aria-label="Ner">⬇️</button><button data-add="l" aria-label="Vänster">⬅️</button>
+      </div>
+      <div class="rad"><button id="kor">▶ Kör</button><button class="sek" id="rensa">Rensa</button></div>
+      <h3 style="margin-top:18px">Nivåer</h3>
+      <div class="rad" id="nivaer"></div>
+      <h3 style="margin-top:18px">Lagets bästa program</h3>
+      <div id="lag"></div>
+    </aside>
+  </div>
+</main>
+<script src="../../shared/core.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc;
+  const NIV = [
+    { namn: "Första snöbollen", max: 3, karta: ["######", "#R.oG#", "######"], text: "Kör roboten till snöbollen ⚪ och sedan till snögubben ⛄." },
+    { namn: "Runt hörnet", max: 4, karta: ["######", "#R.o.#", "####.#", "#G...#", "######"], text: "Granarna 🌲 står i vägen. Svänga måste man!" },
+    { namn: "Två snöbollar", max: 8, karta: ["#######", "#R....#", "#.###.#", "#o#G#o#", "#.#.#.#", "#.....#", "#######"], text: "Samla båda snöbollarna innan du går till snögubben." },
+    { namn: "Snöfältet", max: 8, karta: ["########", "#R.....#", "#.o..o.#", "#......#", "#.o..o.#", "#.....G#", "########"], text: "Fyra snöbollar! Hitta en smart väg – använd ×-knappen." },
+    { namn: "Granskogen", max: 10, karta: ["#########", "#R..#..o#", "#.#.#.#.#", "#.#...#.#", "#o#####.#", "#...G...#", "#########"], text: "Snöbollarna ligger långt ifrån varandra." },
+    { namn: "Mästarprovet", max: 5, karta: ["#########", "#R......#", "#######.#", "#o......#", "#.#######", "#......G#", "#########"], text: "Bara 5 block! Upprepa mycket." },
+  ];
+  const DIR = { u: [0, -1, "⬆️"], r: [1, 0, "➡️"], d: [0, 1, "⬇️"], l: [-1, 0, "⬅️"] };
+  let n = Math.min(J.ls.get("jul.sno.niva", 0), NIV.length - 1);
+  let upp = J.ls.get("jul.sno.upp", 0);
+  let prog = J.ls.get("jul.sno.prog." + n, []);
+  let kor = null, robot = null, tagna = new Set(), spar = new Set(), akt = -1;
+
+  const hitta = (c) => { const L = NIV[n].karta; for (let y = 0; y < L.length; y++) { const x = L[y].indexOf(c); if (x >= 0) return { x, y }; } };
+  const bollar = () => { const r = []; NIV[n].karta.forEach((row, y) => row.split("").forEach((c, x) => c === "o" && r.push(x + "," + y))); return r; };
+  const antal = () => prog.length;
+  const sparaProg = () => J.ls.set("jul.sno.prog." + n, prog);
+
+  function aterstall() { robot = hitta("R"); tagna = new Set(); spar = new Set(); akt = -1; }
+  function byt(i) { stopp(); n = i; J.ls.set("jul.sno.niva", i); prog = J.ls.get("jul.sno.prog." + i, []); aterstall(); medd(NIV[i].text); rita(); }
+  function stopp() { if (kor) { clearInterval(kor); kor = null; } }
+  function medd(t, html) { const m = document.getElementById("medd"); if (html) m.innerHTML = t; else m.textContent = t; }
+
+  function korProgram() {
+    stopp(); aterstall();
+    if (!prog.length) { medd("Programmet är tomt. Lägg till några pilar!"); rita(); return; }
+    const steg = []; prog.forEach((b, i) => { for (let k = 0; k < b.n; k++) steg.push([b.d, i]); });
+    let i = 0;
+    const snabb = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ett = () => {
+      if (i >= steg.length) { stopp(); slut(); return false; }
+      const [d, bi] = steg[i++]; akt = bi;
+      const nx = robot.x + DIR[d][0], ny = robot.y + DIR[d][1];
+      const c = NIV[n].karta[ny]?.[nx] || "#";
+      if (c === "#") { stopp(); medd("Pang! Roboten krockade med en gran 🌲. Ändra programmet och försök igen."); rita(); return false; }
+      spar.add(robot.x + "," + robot.y);
+      robot = { x: nx, y: ny };
+      if (c === "o") tagna.add(nx + "," + ny);
+      rita(); return true;
+    };
+    if (snabb) { while (ett()); return; }
+    kor = setInterval(ett, 320);
+  }
+  function slut() {
+    akt = -1;
+    const alla = bollar().every((b) => tagna.has(b)), mal = NIV[n].karta[robot.y][robot.x] === "G";
+    if (alla && mal) {
+      const k = antal(), key = "b" + (n + 1), prev = J.doc[key];
+      if (n + 1 > upp) { upp = Math.min(n + 1, NIV.length - 1); J.ls.set("jul.sno.upp", upp); }
+      if (!prev || k < prev.k) J.set({ [key]: { k, av: J.me.namn || "Någon", prog: prog.map((b) => b.d + b.n).join(" ") } });
+      medd(`<b>Snögubben är byggd! ⛄</b> Ditt program hade ${k} block${k <= NIV[n].max ? "" : ` – men max är ${NIV[n].max}. Kan du göra det kortare?`} ${n < NIV.length - 1 ? '<button class="liten" id="nasta">Nästa nivå</button>' : "<b>Du har klarat alla nivåer!</b>"}`, true);
+      const b = document.getElementById("nasta"); if (b) b.onclick = () => byt(n + 1);
+    } else if (!alla) medd(`Roboten har bara ${tagna.size} av ${bollar().length} snöbollar. Fortsätt programmera!`);
+    else medd("Alla snöbollar är samlade, men roboten stod inte vid snögubben ⛄.");
+    rita(true);
+  }
+
+  function rita(behallMedd) {
+    const L = NIV[n];
+    if (!robot) aterstall();
+    document.getElementById("niva").textContent = `${n + 1}. ${L.namn}`;
+    document.getElementById("uppdrag").textContent = L.text;
+    document.getElementById("max").textContent = `${antal()} / max ${L.max} block`;
+    const bord = document.getElementById("bord");
+    bord.style.gridTemplateColumns = `repeat(${L.karta[0].length},minmax(0,1fr))`;
+    bord.style.maxWidth = Math.min(620, L.karta[0].length * 70) + "px";
+    bord.innerHTML = L.karta.map((row, y) => row.split("").map((c, x) => {
+      const id = x + "," + y; let inn = "", cls = "ruta";
+      if (c === "#") { cls += " v"; inn = "🌲"; }
+      if (c === "o" && !tagna.has(id)) inn = "⚪";
+      if (c === "G") inn = "⛄";
+      if (spar.has(id)) cls += " spar";
+      if (robot.x === x && robot.y === y) inn = "🤖";
+      return `<div class="${cls}">${inn}</div>`;
+    }).join("")).join("");
+    document.getElementById("prog").innerHTML = prog.length ? prog.map((b, i) => `<span class="blk ${i === akt ? "akt" : ""}"><button data-del="${i}" aria-label="Ta bort block">${DIR[b.d][2]}</button><button class="n" data-n="${i}" aria-label="Antal gånger">×${b.n}</button></span>`).join("") : '<span class="tom-prog">Inga block än.</span>';
+    document.getElementById("nivaer").innerHTML = NIV.map((_, i) => `<button class="liten ${i === n ? "" : "sek"}" data-niv="${i}" ${i > upp ? "disabled" : ""}>${i + 1}</button>`).join("");
+    document.getElementById("lag").innerHTML = NIV.map((l, i) => { const r = J.doc["b" + (i + 1)]; return `<p style="margin:0 0 6px;font-size:15px"><b>${i + 1}. ${esc(l.namn)}:</b> ${r ? `${r.k} block av ${esc(r.av)} ${i <= upp ? `<br><span class="hint">${esc(r.prog.replace(/u/g, "⬆").replace(/r/g, "➡").replace(/d/g, "⬇").replace(/l/g, "⬅"))}</span>` : ""}` : "–"}</p>`; }).join("");
+    if (!behallMedd && !document.getElementById("medd").textContent) medd(L.text);
+    J.progress(`${upp}/${NIV.length} nivåer`, Math.min(3, Math.floor(upp / 2)));
+  }
+
+  document.querySelector(".palett").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-add]"); if (!b || kor) return;
+    if (prog.length >= 12) { medd("Max 12 block. Använd ×-knappen istället!"); return; }
+    prog.push({ d: b.dataset.add, n: 1 }); sparaProg(); aterstall(); rita(true);
+  });
+  document.getElementById("prog").addEventListener("click", (e) => {
+    if (kor) return;
+    const d = e.target.closest("[data-del]"), m = e.target.closest("[data-n]");
+    if (d) { prog.splice(+d.dataset.del, 1); }
+    if (m) { const b = prog[+m.dataset.n]; b.n = b.n >= 9 ? 1 : b.n + 1; }
+    sparaProg(); aterstall(); rita(true);
+  });
+  document.getElementById("nivaer").addEventListener("click", (e) => { const b = e.target.closest("[data-niv]"); if (b && !b.disabled) byt(+b.dataset.niv); });
+  document.getElementById("kor").onclick = korProgram;
+  document.getElementById("rensa").onclick = () => { stopp(); prog = []; sparaProg(); aterstall(); medd(NIV[n].text); rita(); };
+
+  medd(NIV[n].text);
+  J.init({ game: "snobollsfabriken", namn: "Snöbollsfabriken", onChange: () => rita(true) });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Julkalendern – Julspelet</title>
+<meta name="description" content="Julkalender med 24 luckor och en gåta bakom varje. Luckorna öppnas dag för dag i december och laget samlar stjärnor tillsammans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.luckor{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(96px,30%),1fr))}
+.lucka{aspect-ratio:1;flex-direction:column;font-family:"Mountains of Christmas",serif;font-size:38px;background:var(--rod);color:#fff;border:3px dashed rgba(255,255,255,.5);border-radius:14px;padding:4px}
+.lucka:nth-child(3n){background:var(--gran3)}.lucka:nth-child(4n){background:#a3602a}
+.lucka small{font:700 12px Nunito,sans-serif;opacity:.9}
+.lucka.klar{background:var(--guld);color:var(--ink);border-style:solid}
+.lucka.last{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main>
+  <div class="rad" style="justify-content:space-between;align-items:end;margin-bottom:16px">
+    <div><h1 style="margin:0">Julkalendern</h1><p style="margin:0">En gåta bakom varje lucka. Laget samlar stjärnor tillsammans.</p></div>
+    <div class="chip" id="summa" style="font-size:18px;padding:8px 14px"></div>
+  </div>
+  <div class="luckor" id="luckor"></div>
+  <p class="liten-text" style="margin-top:16px"><label style="display:inline-flex;gap:8px;align-items:center;font-weight:400;margin:0"><input type="checkbox" id="alla" style="width:22px;min-height:22px"> Föräldraläge: öppna alla luckor nu</label></p>
+</main>
+<script src="../../shared/core.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc;
+  const G = [
+    ["Vad har ett huvud och en fot men inga ben?", ["säng", "sängen"]],
+    ["Jag är vit, faller från himlen och smälter i handen. Vad är jag?", ["snö", "snöflinga", "snöflingor"]],
+    ["Vilken färg har Tomtens luva?", ["röd", "rött", "röda"]],
+    ["Jag har massor av nålar men syr aldrig. Vad är jag?", ["gran", "julgran", "granen", "igelkott"]],
+    ["Vad blir större ju mer du tar bort?", ["hål", "hålet", "ett hål"]],
+    ["Vad heter renen med röd, lysande nos?", ["rudolf", "rudolph"]],
+    ["Jag har tänder men biter aldrig. Vad är jag?", ["kam", "kammen", "dragkedja", "blixtlås", "såg"]],
+    ["Vilket datum i december firar vi Lucia? (skriv siffran)", ["13", "trettonde", "13 december", "den 13"]],
+    ["Vad går upp men kommer aldrig ner?", ["ålder", "åldern", "min ålder"]],
+    ["Hur många ben har tre renar tillsammans?", ["12", "tolv"]],
+    ["Vad blir blötare ju mer det torkar?", ["handduk", "handduken"]],
+    ["Bagaren gör 3 plåtar med 8 pepparkakor på varje. Hur många pepparkakor blir det?", ["24", "tjugofyra"]],
+    ["Vad har ett öga men kan inte se?", ["nål", "synål", "nålen", "orkan", "storm"]],
+    ["Vilken fågel säger ”ho-hoo” i skogen på natten?", ["uggla", "ugglan", "ugglor"]],
+    ["Jag har två visare men inga fingrar. Vad är jag?", ["klocka", "klockan", "ur"]],
+    ["Vad kan man fånga men aldrig kasta?", ["förkylning", "snuva", "förkylningen"]],
+    ["Vad heter Tomtens fru?", ["tomtemor", "tomtemora", "mor", "tomtemamma"]],
+    ["Om du har mig vill du dela mig. Delar du mig har du mig inte längre. Vad är jag?", ["hemlighet", "hemligheten", "en hemlighet"]],
+    ["Vad är vitt, har en morotsnäsa och står ute hela vintern?", ["snögubbe", "snögubben", "snögumma"]],
+    ["Byt första bokstaven i ordet BUL mot J. Vilket ord blir det?", ["jul"]],
+    ["Vad springer runt hela huset men kommer aldrig in?", ["staket", "staketet", "stängsel", "gärdsgård"]],
+    ["Vilken färg blir det om du blandar rött och vitt?", ["rosa", "skärt", "ljusröd"]],
+    ["Tomten knackar på och frågar: ”Finns det några snälla …?” Vilket ord fattas?", ["barn", "barnen"]],
+    ["Vad öppnar vi på julafton?", ["julklappar", "julklapp", "paket", "klappar", "julklapparna"]],
+  ];
+  const ordning = J.blanda([...Array(24)].map((_, i) => i + 1), 1224);
+  let alla = !!J.ls.get("jul.kalender.alla", false);
+  document.getElementById("alla").checked = alla;
+  document.getElementById("alla").onchange = (e) => { alla = e.target.checked; J.ls.set("jul.kalender.alla", alla); rita(); };
+
+  const idag = () => new Date();
+  const oppen = (n) => alla || idag().getMonth() !== 11 || n <= idag().getDate();
+
+  function rita() {
+    const d = J.doc, klara = G.filter((_, i) => d["d" + (i + 1)]).length;
+    document.getElementById("summa").textContent = `⭐ ${klara} av 24`;
+    J.progress(`${klara}/24 luckor`, klara);
+    J.render(document.getElementById("luckor"), ordning.map((n) => {
+      const k = d["d" + n];
+      const cls = k ? "klar" : oppen(n) ? "" : "last";
+      return `<button class="lucka ${cls}" data-n="${n}" aria-label="Lucka ${n}${k ? ", löst" : oppen(n) ? "" : ", låst"}">${k ? "⭐" : n}<small>${k ? esc(k.av || "") : oppen(n) ? "" : n + " dec"}</small></button>`;
+    }).join(""));
+  }
+
+  document.getElementById("luckor").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-n]"); if (!b) return;
+    const n = +b.dataset.n;
+    if (!oppen(n)) { b.animate?.([{ transform: "rotate(-4deg)" }, { transform: "rotate(4deg)" }, { transform: "none" }], 250); return; }
+    const [q, svar] = G[n - 1], k = J.doc["d" + n];
+    J.modal(`<h2>Lucka ${n}</h2><p style="font-size:20px">${esc(q)}</p>
+      ${k ? `<p class="ratt-text">Löst av ${esc(k.av || "någon")}! Svaret var: ${esc(svar[0])}</p><button data-stang>Stäng</button>`
+          : `<form id="kf"><input id="ksvar" autocomplete="off" aria-label="Ditt svar"><p id="kres" role="alert"></p>
+             <div class="rad"><button type="submit">Svara</button><button type="button" class="sek" style="color:var(--ink);background:#e8e0d2" id="ktips">Ledtråd</button><button type="button" class="sek" style="color:var(--ink);background:#e8e0d2" data-stang>Stäng</button></div></form>`}`,
+      (m) => {
+        const f = m.querySelector("#kf"); if (!f) return;
+        m.querySelector("#ksvar").focus();
+        let tips = 0;
+        m.querySelector("#ktips").onclick = () => {
+          tips++;
+          const a = svar[0], r = m.querySelector("#kres");
+          r.className = "hint";
+          r.textContent = tips === 1 ? `Svaret har ${a.replace(/ /g, "").length} bokstäver.` : `Det börjar på ”${a.slice(0, Math.min(tips - 1, a.length - 1)).toUpperCase()}…”`;
+        };
+        f.onsubmit = (ev) => {
+          ev.preventDefault();
+          const r = m.querySelector("#kres");
+          if (J.check(m.querySelector("#ksvar").value, svar)) {
+            J.set({ ["d" + n]: { av: J.me.namn || "Någon", at: Date.now() } });
+            f.innerHTML = `<p class="ratt-text" style="font-size:22px">⭐ Rätt! Snyggt!</p><button data-stang>Stäng</button>`;
+          } else { r.className = "fel-text"; r.textContent = "Inte riktigt. Försök igen eller ta en ledtråd!"; }
+        };
+      });
+  });
+
+  J.init({ game: "kalender", namn: "Julkalendern", onChange: rita });
+}
+</script>
+</body>
+</html>

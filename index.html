@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Julspelet – tio julspel för hela familjen</title>
+<meta name="description" content="Tio svenska julspel i webbläsaren: escape rooms, äventyr, julkalender, skattjakt, labyrint, detektivspel, programmering, julklappsrim och live-quiz. För barn från 7 år och vuxna, ensam eller i lag på flera skärmar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/style.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;margin-bottom:28px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(48px,8vw,84px);margin-bottom:.15em}
+.hero p{font-size:19px;max-width:34em}
+.hero svg{width:100%;height:auto;display:block;border-radius:20px}
+.spelkort{display:flex;flex-direction:column;background:var(--sno);color:var(--ink);border-radius:18px;overflow:hidden;text-decoration:none;box-shadow:0 10px 26px rgba(0,0,0,.25);transition:transform .15s}
+.spelkort:hover{transform:translateY(-3px)}
+.spelkort:focus-visible{outline:4px solid var(--guld);outline-offset:3px}
+.spelkort .bild{height:120px;display:grid;place-items:center;font-size:64px;position:relative}
+.spelkort .nr{position:absolute;left:12px;top:10px;font:800 14px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.3);border-radius:99px;padding:2px 10px}
+.spelkort .info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.spelkort h3{color:var(--rod2);margin:0;font-size:28px}
+.spelkort .typ{font-size:13px;font-weight:800;color:#5b6b62}
+.spelkort p{margin:0;font-size:15px;line-height:1.45}
+.spelkort .prog{margin-top:auto;padding-top:8px;font-size:14px;font-weight:800;color:var(--gran3)}
+.lagpanel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--gran2);border-radius:16px;padding:14px 18px;margin-bottom:24px}
+.steg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));margin-top:30px}
+.steg div{background:var(--gran2);border-radius:14px;padding:16px}
+.steg b{display:block;color:var(--guld);font-size:18px;margin-bottom:4px}
+footer{text-align:center;color:var(--mut);font-size:14px;padding:20px}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"><a class="hem" href="index.html">✦ Julspelet</a><div class="lagbar" id="julbar"></div></header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Julspelet</h1>
+      <p>Tio julspel för alla från 7 år till vuxen. Lös gåtor, fly från Tomtens verkstad, jaga skatter och tävla i quiz – själv eller i lag på flera skärmar samtidigt.</p>
+      <p class="hint">Allt sparas automatiskt. Skriv samma lagnamn på alla enheter så spelar ni tillsammans.</p>
+    </div>
+    <svg viewBox="0 0 600 360" role="img" aria-label="Snöig by med julgran och stjärna">
+      <rect width="600" height="360" fill="#16324a"/>
+      <circle cx="510" cy="70" r="34" fill="#fbf7ef"/><circle cx="524" cy="62" r="30" fill="#16324a"/>
+      <g fill="#fff"><circle cx="60" cy="50" r="2"/><circle cx="150" cy="90" r="1.6"/><circle cx="240" cy="40" r="2.2"/><circle cx="330" cy="80" r="1.5"/><circle cx="420" cy="30" r="1.8"/><circle cx="100" cy="140" r="1.4"/><circle cx="560" cy="150" r="1.6"/></g>
+      <path d="M0 270 Q150 220 300 260 T600 240 V360 H0z" fill="#e9f1f4"/>
+      <g><rect x="40" y="215" width="90" height="70" fill="#c4252e"/><path d="M30 220 L85 170 L140 220z" fill="#fbf7ef"/><rect x="62" y="238" width="18" height="18" fill="#f4c34f"/><rect x="95" y="238" width="18" height="18" fill="#f4c34f"/><rect x="77" y="260" width="20" height="25" fill="#5a2e15"/></g>
+      <g><rect x="440" y="205" width="100" height="80" fill="#8f1820"/><path d="M428 210 L490 160 L552 210z" fill="#fbf7ef"/><rect x="458" y="228" width="20" height="20" fill="#f4c34f"/><rect x="502" y="228" width="20" height="20" fill="#f4c34f"/><rect x="480" y="258" width="20" height="27" fill="#5a2e15"/></g>
+      <g transform="translate(300 300)"><rect x="-10" y="-10" width="20" height="24" fill="#5a2e15"/><path d="M0-200 L70-80 H40 L90 0 H-90 L-40-80 H-70z" fill="#1d6a4c"/><path d="M0-200 L50-115 H-50z" fill="#15513a"/>
+        <g fill="#f4c34f"><circle cx="-30" cy="-60" r="6"/><circle cx="35" cy="-30" r="6"/><circle cx="-50" cy="-15" r="6"/><circle cx="10" cy="-110" r="5"/></g>
+        <g fill="#c4252e"><circle cx="20" cy="-70" r="6"/><circle cx="-15" cy="-130" r="5"/><circle cx="55" cy="-8" r="6"/><circle cx="-10" cy="-30" r="6"/></g>
+        <path d="M0-232 l9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3z" fill="#f4c34f"/></g>
+      <g fill="#fff"><circle cx="200" cy="290" r="18"/><circle cx="200" cy="258" r="13"/><path d="M200 256 l12 3-12 3z" fill="#e87a1d"/><circle cx="196" cy="252" r="1.8" fill="#211c18"/><circle cx="204" cy="252" r="1.8" fill="#211c18"/></g>
+    </svg>
+  </section>
+
+  <div class="lagpanel" id="lagpanel"></div>
+
+  <h2>Välj ett spel</h2>
+  <div class="grid" id="spellista"></div>
+
+  <div class="steg">
+    <div><b>1. Gå med i ett lag</b>Skriv ett lagnamn och ditt namn. Alla med samma lagnamn spelar ihop.</div>
+    <div><b>2. Spela var ni vill</b>Telefon, platta eller dator. Framstegen syns för hela laget.</div>
+    <div><b>3. Allt sparas</b>Stäng och fortsätt senare. Utan nät sparas allt på enheten och synkas sen.</div>
+  </div>
+</main>
+<footer>Julspelet · God jul! 🎄</footer>
+<script src="shared/core.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc;
+  const SPEL = [
+    { id: "verkstad", namn: "Tomtens verkstad", typ: "Escape room", ik: "🧰", farg: "#8a4a24", text: "Ta er ut ur verkstaden, köket och renstallet innan midnatt.", lag: "Laget delar rum och ryggsäck" },
+    { id: "stjarnan", namn: "Jakten på julstjärnan", typ: "Äventyr", ik: "⭐", farg: "#173a5a", text: "Hitta stjärnan som blåst ner från byns julgran. Gåtor, en hare och ett troll.", lag: "Gemensam berättelse" },
+    { id: "kalender", namn: "Julkalendern", typ: "Gåtor", ik: "🎅", farg: "#c4252e", text: "24 luckor med en gåta bakom varje. Öppnas dag för dag.", lag: "Laget samlar stjärnor" },
+    { id: "skattjakt", namn: "Nissarnas skattjakt", typ: "Skattjakt", ik: "💰", farg: "#a3602a", text: "Bildchiffer, sifferkod och karta. Sista ledtråden visar var en riktig skatt finns.", lag: "Lagkapplöpning" },
+    { id: "labyrint", namn: "Pepparkakslabyrinten", typ: "Logikspel", ik: "🍪", farg: "#1d6a4c", text: "Led pepparkaksgubben hem. Nycklar, grindar och en lurig räv.", lag: "Lagrekord på färst drag" },
+    { id: "lucia", namn: "Luciatågets hemlighet", typ: "Detektivspel", ik: "🕯️", farg: "#3b3f6b", text: "Lussekatterna är borta! Förhör de misstänkta och lös mysteriet.", lag: "Delad detektivbok" },
+    { id: "snobollsfabriken", namn: "Snöbollsfabriken", typ: "Programmering", ik: "🤖", farg: "#2f5f7c", text: "Programmera roboten med pilar så att den samlar snöbollar.", lag: "Jämför kortaste program" },
+    { id: "julklappsrim", namn: "Julklappsrimmen", typ: "Ordlek", ik: "🎁", farg: "#8f1820", text: "Gissa klappen från rimmet och skriv egna rim till laget.", lag: "Alla skriver, alla röstar" },
+    { id: "tomtebyn", namn: "Tomtebyns mysterium", typ: "Escape room för 2+", ik: "🏘️", farg: "#15513a", text: "Fem rum där en ser ledtråden och en ser låset. Prata med varandra!", lag: "Två roller, två skärmar" },
+    { id: "julquiz", namn: "Julquizet", typ: "Live-quiz", ik: "🏆", farg: "#6b3a1e", text: "Quiz på flera telefoner. Barn och vuxna får olika svåra frågor.", lag: "Live-poängtavla" },
+  ];
+
+  function rita() {
+    const d = J.doc, kod = J.me.kod || "solo";
+    let tot = 0;
+    document.getElementById("spellista").innerHTML = SPEL.map((s, i) => {
+      const g = d["g_" + s.id] || J.ls.get(`jul.prog.${kod}.${s.id}`, null);
+      if (g) tot += g.s || 0;
+      return `<a class="spelkort" href="games/${s.id}/index.html"><div class="bild" style="background:${s.farg}"><span class="nr">${i + 1}</span><span aria-hidden="true">${s.ik}</span></div>
+        <div class="info"><span class="typ">${esc(s.typ)} · ${esc(s.lag)}</span><h3>${esc(s.namn)}</h3><p>${esc(s.text)}</p><span class="prog">${g ? esc(g.t) : "Inte påbörjat"}</span></div></a>`;
+    }).join("");
+    const sp = J.spelare();
+    document.getElementById("lagpanel").innerHTML = J.me.kod || J.me.solo
+      ? `<b style="font-size:20px">${J.me.solo ? "Du spelar själv" : "Lag " + esc(J.me.lag)}</b><span class="chip">⭐ ${tot} stjärnor</span>
+         ${sp.length ? sp.map((p) => `<span class="chip" style="${p.aktiv ? "background:var(--gran3)" : ""}">${p.aktiv ? "● " : ""}${esc(p.namn)}</span>`).join("") : ""}`
+      : `<b style="font-size:20px">Börja med att gå med i ett lag</b><button id="ga">Gå med i lag</button>`;
+    const b = document.getElementById("ga"); if (b) b.onclick = () => J.joinDialog(true);
+  }
+  J.init({ game: "lag", hem: "index.html", ingenDialog: true, onChange: () => { J.lagDoc = J.doc; rita(); }, onJoin: rita });
+}
+</script>
+</body>
+</html>

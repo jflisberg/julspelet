@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nissarnas skattjakt – Julspelet</title>
+<meta name="description" content="Skattjakt på svenska med bildchiffer, sifferkod, baklängesord, räknegåta och karta. Sista ledtråden visar var en riktig skatt är gömd i huset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.stig{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 18px}
+.stig span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:rgba(255,255,255,.14);font-size:20px}
+.stig span.k{background:var(--guld);color:var(--ink)}.stig span.nu{outline:3px solid var(--guld)}
+.stig i{flex:0 0 18px;height:3px;background:rgba(255,255,255,.3)}
+.kartan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:420px;margin:12px 0}
+.kartan button{aspect-ratio:1;padding:0;font-size:clamp(24px,6vw,36px);background:#e9f1f4;border-radius:10px}
+.kartan button.ok{background:var(--guld)}
+.chiffer{font-size:clamp(34px,7vw,54px);letter-spacing:.15em;margin:8px 0}
+.bokst{display:flex;gap:8px;margin:10px 0}.bokst b{width:48px;height:56px;display:grid;place-items:center;background:var(--rod);color:#fff;border-radius:10px;font-size:28px}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main>
+  <h1 style="margin-bottom:4px">Nissarnas skattjakt</h1>
+  <p>Nissarna har gömt en skatt! Lös fem ledtrådar – varje ger en bokstav. Bokstäverna avslöjar den sista hemligheten.</p>
+  <div class="stig" id="stig" aria-label="Framsteg"></div>
+  <div id="spel"></div>
+  <details class="panel" style="margin-top:20px">
+    <summary style="cursor:pointer;font-weight:800">För vuxna: göm en riktig skatt</summary>
+    <p style="margin-top:10px">Göm något i huset (en godispåse, ett paket) och skriv var. Det visas först när barnen löst hela skattjakten. Laget delar gömstället.</p>
+    <form id="gomform" class="rad"><input id="gom" maxlength="120" placeholder="t.ex. under soffkudden i vardagsrummet" style="flex:1 1 240px"><button type="submit">Spara gömställe</button></form>
+    <p class="hint" id="gomok"></p>
+  </details>
+</main>
+<script src="../../shared/core.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc;
+  // Karta 5x5: 🎄 start i rad 0 kol 0
+  const KARTA = ["🎄","❄️","🌲","❄️","🏠", "❄️","🌲","❄️","🦊","❄️", "⛄","❄️","🎁","❄️","🌲", "❄️","🦌","❄️","❄️","🛷", "🌲","❄️","❄️","🍪","❄️"];
+  const STATIONER = [
+    { namn: "Bildchiffer", bokstav: "S", typ: "text",
+      intro: "Nisse Nils har skrivit ett ord med bilder. Ta första bokstaven i varje sak!",
+      visa: `<div class="chiffer" aria-label="giraff, regnbåge, ananas, näsa">🦒 🌈 🍍 👃</div><p class="hint">giraff – regnbåge – ananas – näsa</p>`,
+      svar: ["gran", "granen"], tips: "Giraff börjar på G …" },
+    { namn: "Sifferkod", bokstav: "K", typ: "text",
+      intro: "Nisse Nora gömmer ord i siffror. A = 1, B = 2, C = 3 … och så vidare genom alfabetet.",
+      visa: `<div class="chiffer">10 – 21 – 12</div><p class="hint">A1 B2 C3 D4 E5 F6 G7 H8 I9 J10 K11 L12 M13 N14 O15 P16 Q17 R18 S19 T20 U21 V22 W23 X24 Y25 Z26</p>`,
+      svar: ["jul"], tips: "10 är J." },
+    { namn: "Spegelord", bokstav: "A", typ: "text",
+      intro: "Nisse Olle skriver alltid baklänges. Vilket julgodis har han skrivit?",
+      visa: `<div class="chiffer">TTAKESSUL</div>`,
+      svar: ["lussekatt", "lussekatter", "lussekatten"], tips: "Läs från höger till vänster. Det är gult och gott!" },
+    { namn: "Räknegåtan", bokstav: "T", typ: "text",
+      intro: "Nisse Stina räknar julklappar.",
+      visa: `<p style="font-size:20px">Tomten har 5 paket 🎁. Han får 3 till och ger sedan bort 2. Hur många paket har han nu?</p>`,
+      svar: ["6", "sex"], tips: "5 + 3 = 8. Sedan minus 2." },
+    { namn: "Skattkartan", bokstav: "T", typ: "karta",
+      intro: "Nisse Pelle har ritat en karta. Börja vid granen 🎄 i övre vänstra hörnet. Gå 2 steg nedåt och 2 steg åt höger. Klicka där du hamnar!",
+      ratt: 12, tips: "Nedåt två rader, sedan två rutor åt höger. Något du gärna öppnar på julafton …" },
+  ];
+  const el = document.getElementById("spel");
+  let fel = "";
+
+  function klara() { return STATIONER.filter((_, i) => J.doc["s" + (i + 1)]).length; }
+
+  function rita() {
+    const d = J.doc, n = klara();
+    J.progress(d.final ? "Skatten hittad!" : `${n}/5 ledtrådar`, d.final ? 3 : Math.floor(n / 2));
+    document.getElementById("stig").innerHTML = STATIONER.map((s, i) => `${i ? "<i></i>" : ""}<span class="${d["s" + (i + 1)] ? "k" : i === n ? "nu" : ""}" title="${esc(s.namn)}">${d["s" + (i + 1)] ? s.bokstav : i + 1}</span>`).join("") + `<i></i><span class="${d.final ? "k" : n === 5 ? "nu" : ""}">💰</span>`;
+    if (document.activeElement?.id !== "gom") document.getElementById("gom").value = d.gom || "";
+
+    if (d.final) {
+      const tid = d.start && d.final.at ? J.minuter(d.final.at - d.start) : null;
+      J.render(el, `<div class="kort vinst"><div class="stor">💰</div><h2>Ni hittade skatten!</h2>
+        ${d.gom ? `<p style="font-size:22px">Skatten är gömd: <b>${esc(d.gom)}</b></p><p>Spring och leta!</p>` : `<p>Ni är riktiga skattjägare! (Be en vuxen gömma en riktig skatt nästa gång.)</p>`}
+        ${tid ? `<p class="liten-text">Tid: ${tid}</p>` : ""}
+        <div class="rad" style="justify-content:center"><a class="knapp" href="../../index.html">Till alla spel</a><button class="sek" style="color:var(--ink);background:#e8e0d2" id="om">Spela igen</button></div></div>`);
+      bindOm(); return;
+    }
+    if (n === 5) {
+      J.render(el, `<div class="kort"><h2>Sista hemligheten</h2><p>Ni har samlat alla bokstäver! Lägg dem i rätt ordning så bildar de ett ord.</p>
+        <div class="bokst">${["T", "A", "K", "T", "S"].map((b) => `<b>${b}</b>`).join("")}</div>
+        <form id="ff" class="rad"><input id="fsvar" autocomplete="off" class="kodfalt" maxlength="8" style="max-width:260px" aria-label="Ordet"><button type="submit">Öppna skatten</button></form>
+        <p class="fel-text" role="alert">${esc(fel)}</p><p class="hint">Tips: det är det ni letar efter!</p></div>`);
+      el.querySelector("#ff").onsubmit = (e) => { e.preventDefault(); if (J.check(el.querySelector("#fsvar").value, ["skatt", "skatten"])) { fel = ""; J.set({ final: { av: J.me.namn, at: Date.now() } }); } else { fel = "Inte riktigt – prova en annan ordning!"; rita(); } };
+      return;
+    }
+    const s = STATIONER[n];
+    J.render(el, `<div class="kort"><p class="liten-text" style="margin:0">Ledtråd ${n + 1} av 5</p><h2>${esc(s.namn)}</h2><p>${esc(s.intro)}</p>
+      ${s.typ === "karta" ? `<div class="kartan" role="grid">${KARTA.map((k, i) => `<button data-ruta="${i}" aria-label="Rad ${Math.floor(i / 5) + 1}, kolumn ${(i % 5) + 1}">${k}</button>`).join("")}</div>`
+        : `${s.visa}<form id="sf" class="rad"><input id="ssvar" autocomplete="off" style="max-width:300px" aria-label="Ditt svar"><button type="submit">Svara</button></form>`}
+      <p class="fel-text" role="alert">${esc(fel)}</p>
+      <button class="sek liten" style="color:var(--ink);background:#e8e0d2" id="tips">Ledtråd</button> <span class="hint" id="tipstext"></span></div>`);
+    const klar = () => { fel = ""; const p = { ["s" + (n + 1)]: { av: J.me.namn, at: Date.now() } }; if (!d.start) p.start = Date.now(); J.set(p); };
+    if (s.typ === "karta") el.querySelectorAll("[data-ruta]").forEach((b) => (b.onclick = () => { if (+b.dataset.ruta === s.ratt) klar(); else { fel = "Där finns ingen ledtråd. Räkna stegen igen från granen!"; rita(); } }));
+    else el.querySelector("#sf").onsubmit = (e) => { e.preventDefault(); if (J.check(el.querySelector("#ssvar").value, s.svar)) klar(); else { fel = "Inte riktigt. Försök igen!"; rita(); } };
+    el.querySelector("#tips").onclick = () => (el.querySelector("#tipstext").textContent = s.tips);
+  }
+  function bindOm() {
+    const b = el.querySelector("#om");
+    if (b) b.onclick = () => J.bekrafta(b, () => J.set({ s1: null, s2: null, s3: null, s4: null, s5: null, final: null, start: null }));
+  }
+  document.getElementById("gomform").onsubmit = (e) => {
+    e.preventDefault();
+    J.set({ gom: document.getElementById("gom").value.trim() || null });
+    document.getElementById("gomok").textContent = "Sparat! Gömstället visas när skattjakten är löst.";
+  };
+  J.init({ game: "skattjakt", namn: "Nissarnas skattjakt", onChange: rita });
+}
+</script>
+</body>
+</html>

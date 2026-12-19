@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tomtebyns mysterium – Julspelet</title>
+<meta name="description" content="Escape room för två eller fler: fem rum i Tomtebyn där en spelare ser ledtråden och den andra ser låset. Prata med varandra och samarbeta för att rädda julen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main id="spel"><p>Laddar spelet …</p></main>
+<script src="../../shared/core.js"></script>
+<script src="../../shared/escape.js"></script>
+<script>
+{
+  // roll A = Nisse Nord, roll B = Nisse Syd. Sakerna med a()/b() syns bara för den rollen.
+  const bara = (r, c, arr) => (c.roll === r ? arr : []);
+  JulEscape({
+    game: "tomtebyn",
+    namn: "Tomtebyns mysterium",
+    roller: {
+      rubrik: "Välj din roll",
+      text: "Det här spelet är byggt för två eller fler spelare på olika skärmar. Nisse Nord och Nisse Syd ser olika saker – ni måste prata med varandra! Gå med i samma lag och välj varsin roll. (Spelar ni på en enhet kan ni byta roll med knappen uppe till höger.)",
+      lista: [
+        { id: "A", ik: "🧝", namn: "Nisse Nord", text: "Ser ledtrådar och kartor" },
+        { id: "B", ik: "🧑‍🎄", namn: "Nisse Syd", text: "Ser lås och verktyg" },
+      ],
+    },
+    items: { ishacka: ["⛏️", "Ishacka"], nyckel: ["🗝️", "Isnyckel"] },
+    vinst: { ik: "🎅", rubrik: "Julen är räddad!", text: "Kassaskåpet öppnas och där ligger Tomtens magiska snälla-lista. Utan den hade inga klappar kommit fram. Tomten skrattar ”Ho ho ho!” – ni är Tomtebyns bästa nisseteam." },
+    rooms: [
+      {
+        namn: "Postkontoret", vagg: "#2f5f7c", golv: "#1e3d52",
+        intro: "Tomten har tappat bort snälla-listan och ni måste hitta den i fem rum. Första dörren har ett symbollås. Nisse Nord och Nisse Syd – berätta för varandra vad ni ser!",
+        tips: ["Nisse Nord ser vad symbolerna betyder. Nisse Syd ser låset.", "Läs upp symbolerna i ordning för varandra.", "⭐ 🔔 ❄️ betyder 1 5 3."],
+        saker: (st, c) => [
+          { id: "brev", ik: "✉️", namn: "Brevhögen", x: 18, y: 66, klick: () => "Tusentals brev till Tomten! ”Snälla tomten, jag vill ha en hundvalp …”" },
+          ...bara("A", c, [{ id: "stampel", ik: "📮", namn: "Stämpeltavlan", x: 30, y: 24, klick: () => "Stämpeltavlan visar:\n❄️ = 3\n⭐ = 1\n🔔 = 5\n🎄 = 8" }]),
+          ...bara("B", c, [{ id: "las1", ik: "🔒", namn: "Symbollåset", x: 75, y: 36,
+            klick: () => ({ las: { typ: "siffror", len: 3, svar: ["153"], titel: "Symbollås", fraga: "Låset visar symbolerna ⭐ 🔔 ❄️ och har tre sifferhjul.", ok: () => ({ nasta: 1, txt: "Klick! Dörren till leksaksfabriken öppnas." }) } }) }]),
+        ],
+      },
+      {
+        namn: "Leksaksfabriken", vagg: "#8f1820", golv: "#5a0f14",
+        intro: "Löpande band och leksaker överallt. Maskinen som öppnar nästa dörr behöver fyra spakar i rätt färgordning.",
+        tips: ["Nu är det Nisse Syd som ser ritningen och Nisse Nord som ser spakarna!", "Ritningen visar fyra färger i rad.", "Röd – Grön – Guld – Röd."],
+        saker: (st, c) => [
+          { id: "nalle", ik: "🧸", namn: "Nallen på bandet", x: 20, y: 70, klick: () => "Nallen piper ”God jul!” när ni klämmer på magen." },
+          ...bara("B", c, [{ id: "ritning", ik: "📐", namn: "Ritningen", x: 30, y: 24, klick: () => "Ritningen visar spakarna:\n1. Röd\n2. Grön\n3. Guld\n4. Röd" }]),
+          ...bara("A", c, [{ id: "spakar", ik: "🎚️", namn: "Spakarna", x: 72, y: 40,
+            klick: () => ({ las: { typ: "ordning", titel: "Fyra spakar", fraga: "Vilken färg ska varje spak ha?", val: ["Blå", "Grön", "Guld", "Röd"], svar: ["Röd", "Grön", "Guld", "Röd"], fel: "Maskinen hostar. Fel ordning!", ok: () => ({ nasta: 2, txt: "Maskinen surrar igång och en lucka öppnas!" }) } }) }]),
+        ],
+      },
+      {
+        namn: "Isverkstaden", vagg: "#7fb2c9", golv: "#cfe6ef",
+        intro: "Brrr! Allt är av is här. Dörren har ett nyckelhål – men var är nyckeln?",
+        tips: ["Nisse Syd hittar ett verktyg på väggen. Ryggsäcken är gemensam!", "Nisse Nord ser ett isblock med något inuti.", "Nisse Nord: välj ishackan och klicka på isblocket. Använd sedan nyckeln på dörren."],
+        saker: (st, c) => [
+          ...bara("B", c, [{ id: "vagg", ik: "🧰", namn: "Verktygsväggen", x: 22, y: 30, klick: () => { if (st.f.hacka) return "Tomma krokar."; st.f.hacka = 1; c.give("ishacka"); return "En ishacka hänger på väggen. Den hamnar i den gemensamma ryggsäcken!"; } }]),
+          ...bara("A", c, [{ id: "isblock", ik: st.f.krossat ? "💧" : "🧊", namn: st.f.krossat ? "Smält is" : "Isblocket", x: 50, y: 62, tarEmot: ["ishacka"],
+            klick: (cc) => { if (st.f.krossat) return "Bara en vattenpöl kvar."; if (cc.sel === "ishacka") { st.f.krossat = 1; cc.give("nyckel"); return "Krasch! Isblocket spricker – inuti ligger en isnyckel!"; } return "Det ligger något inuti isblocket. Ni behöver ett verktyg."; } }]),
+          { id: "isdorr", ik: "🚪", namn: "Isdörren", x: 84, y: 34, tarEmot: ["nyckel"],
+            klick: (cc) => { if (cc.sel === "nyckel") { cc.take("nyckel"); cc.take("ishacka"); return { nasta: 3, txt: "Isnyckeln passar! Dörren glider upp med ett knarr." }; } return "Ett nyckelhål av is. Det behövs en isnyckel."; } },
+        ],
+      },
+      {
+        namn: "Tomtemors kök", vagg: "#a3602a", golv: "#6b3a1e",
+        intro: "Det doftar gröt. Skafferiet har ett bokstavslås med sju bokstäver – och båda har halva receptet!",
+        tips: ["Ni ser olika bokstäver av samma ord. Lägg ihop dem!", "Nord: R I _ G _ Y N. Syd: _ _ S _ R _ _.", "Det man kokar julgröt på."],
+        saker: (st, c) => [
+          ...bara("A", c, [{ id: "rec1", ik: "📜", namn: "Receptlapp", x: 20, y: 28, klick: () => "Halva receptet. Det hemliga ordet:\nR  I  _  G  _  Y  N" }]),
+          ...bara("B", c, [{ id: "rec2", ik: "📜", namn: "Receptlapp", x: 20, y: 28, klick: () => "Halva receptet. Det hemliga ordet:\n_  _  S  _  R  _  _" }]),
+          { id: "gryta", ik: "🍲", namn: "Grötgrytan", x: 48, y: 66, klick: () => "Grytan puttrar. Någon har gömt en mandel i gröten!" },
+          { id: "skafferi", ik: "🚪", namn: "Skafferiet", x: 82, y: 34,
+            klick: () => ({ las: { typ: "bokstaver", len: 7, svar: ["risgryn"], titel: "Bokstavslås", fraga: "Sju bokstäver.", ok: () => ({ nasta: 4, txt: "RISGRYN! Skafferiet öppnas – och bakom det finns en hemlig trappa till Tomtens kontor." }) } }) },
+        ],
+      },
+      {
+        namn: "Tomtens kontor", vagg: "#3b3f6b", golv: "#23264a",
+        intro: "Tomtens kontor! Snälla-listan ligger i kassaskåpet. Sista gåtan …",
+        tips: ["Nisse Nord ser listan med paket. Nisse Syd ser kassaskåpet.", "Räkna bara paketen till barnen med ⭐.", "4 + 2 + 5 = ?"],
+        saker: (st, c) => [
+          { id: "brasa", ik: "🔥", namn: "Brasan", x: 18, y: 66, klick: () => "Det sprakar mysigt. Tomtens tofflor står och värmer sig." },
+          ...bara("A", c, [{ id: "lista", ik: "📋", namn: "Paketlistan", x: 36, y: 26, klick: () => "Paketlistan:\n⭐ Elsa – 4 paket\n   Omar – 3 paket\n⭐ Liam – 2 paket\n⭐ Saga – 5 paket\n   Nora – 1 paket" }]),
+          ...bara("B", c, [{ id: "skap", ik: "🗄️", namn: "Kassaskåpet", x: 74, y: 42,
+            klick: () => ({ las: { typ: "siffror", len: 2, svar: ["11"], titel: "Kassaskåpet", fraga: "På dörren står: ”Koden är alla paket till barnen med en stjärna.”", ok: () => ({ nasta: 5, txt: "Kassaskåpet öppnas. Snälla-listan!" }) } }) }]),
+        ],
+      },
+    ],
+  });
+}
+</script>
+</body>
+</html>

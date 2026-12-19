@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pepparkakslabyrinten – Julspelet</title>
+<meta name="description" content="Labyrintspel: led pepparkaksgubben hem genom snöiga labyrinter. Hämta nycklar, öppna grindar och akta dig för räven. Laget tävlar om färst drag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.lay{display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:start}
+@media(max-width:820px){.lay{grid-template-columns:minmax(0,1fr)}}
+.bord{display:grid;gap:2px;background:#cfe3ea;padding:6px;border-radius:16px;touch-action:none;user-select:none;max-width:640px;margin:0 auto;border:4px solid var(--sno)}
+.ruta{aspect-ratio:1;display:grid;place-items:center;background:#f4f9fb;border-radius:4px;font-size:clamp(14px,4.2vw,30px);line-height:1}
+.ruta.v{background:var(--gran3);box-shadow:inset 0 5px 0 #fff;border-radius:6px}
+.ruta.d{background:#a3602a}.ruta.d.o{background:#f4f9fb}
+.gubbe{width:86%;height:86%}
+.styr{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:12px auto 0}
+.styr button{font-size:24px;padding:0;height:56px}
+.topplista li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.banval{display:flex;flex-wrap:wrap;gap:6px}
+.banval button{min-width:44px}
+.skak{animation:skak .25s}@keyframes skak{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main>
+  <div class="lay">
+    <section>
+      <div class="rad" style="justify-content:space-between;margin-bottom:8px">
+        <h2 id="bannamn" style="margin:0">Pepparkakslabyrinten</h2>
+        <div class="rad"><span class="chip" id="drag">0 drag</span><span class="chip" id="nyck">🗝️ 0</span></div>
+      </div>
+      <div class="bord" id="bord" aria-label="Labyrint. Använd piltangenterna."></div>
+      <div class="meddelande" id="medd" aria-live="polite" style="min-height:0">Led pepparkaksgubben hem till pepparkakshuset 🏠. Piltangenter, svep eller knapparna.</div>
+      <div class="styr">
+        <span></span><button data-d="0,-1" aria-label="Upp">⬆️</button><span></span>
+        <button data-d="-1,0" aria-label="Vänster">⬅️</button><button data-d="0,0" class="sek" aria-label="Vänta ett drag" style="font-size:15px">Vänta</button><button data-d="1,0" aria-label="Höger">➡️</button>
+        <span></span><button data-d="0,1" aria-label="Ner">⬇️</button><span></span>
+      </div>
+    </section>
+    <aside class="panel">
+      <h3>Banor</h3>
+      <div class="banval" id="banval"></div>
+      <div class="rad" style="margin-top:10px"><button class="sek liten" id="omb">Börja om banan</button></div>
+      <h3 style="margin-top:18px">Lagets rekord</h3>
+      <ol class="topplista" id="rekord" style="list-style:none;padding:0;margin:0"></ol>
+      <p class="hint" style="margin-top:12px">🗝️ öppnar en 🚪. 🦊 springer fram och tillbaka – vänta in rätt läge! Blir du tagen får du börja om från start.</p>
+    </aside>
+  </div>
+</main>
+<script src="../../shared/core.js"></script>
+<script src="levels.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc, B = LAB_BANOR;
+  const GUBBE = '<svg class="gubbe" viewBox="0 0 40 40" aria-label="Pepparkaksgubbe"><g fill="#b5651d" stroke="#7a3e10" stroke-width="1.2"><circle cx="20" cy="9" r="6.5"/><path d="M13 16h14l7 6-3 3-4-3v6l4 9h-5l-4-6-4 6H13l4-9v-6l-4 3-3-3z"/></g><g fill="#fff"><circle cx="17.6" cy="8" r="1.1"/><circle cx="22.4" cy="8" r="1.1"/><circle cx="20" cy="20" r="1.1"/><circle cx="20" cy="24" r="1.1"/></g><path d="M17 11.5q3 2 6 0" stroke="#fff" stroke-width="1.2" fill="none"/></svg>';
+  let niva = Math.min(J.ls.get("jul.lab.niva", 0), B.length - 1);
+  let upplast = J.ls.get("jul.lab.upplast", 0);
+  let s = LAB.ny(B[niva]);
+  const MEDD = { vagg: "Aj, en snöhäck!", dorr: "Nyckeln passade – grinden öppnas!", last: "Grinden är låst. Hitta en nyckel 🗝️.", nyckel: "Du hittade en nyckel!", fangad: "Räven tog dig! Tillbaka till start." };
+
+  function byt(n) { niva = n; J.ls.set("jul.lab.niva", n); s = LAB.ny(B[n]); rita(); }
+  function flytta(dx, dy) {
+    if (s.klar) return;
+    s = LAB.steg(B[niva], s, dx, dy);
+    if (s.hand === "vagg" || s.hand === "last") document.getElementById("bord").classList.add("skak");
+    if (s.klar) vann();
+    rita();
+  }
+  function vann() {
+    if (niva + 1 > upplast) { upplast = Math.min(niva + 1, B.length - 1); J.ls.set("jul.lab.upplast", upplast); }
+    const key = "b" + (niva + 1), prev = J.doc[key];
+    const p = {};
+    if (!prev || s.drag < prev.d) p[key] = { d: s.drag, av: J.me.namn || "Någon" };
+    const mk = "n_" + J.me.pid, mig = J.doc[mk];
+    if (!mig || mig.l < niva + 1) p[mk] = { n: J.me.namn || "Någon", l: niva + 1 };
+    if (Object.keys(p).length) J.set(p);
+  }
+
+  function rita() {
+    const b = B[niva];
+    document.getElementById("bannamn").textContent = `${niva + 1}. ${b.namn}`;
+    document.getElementById("drag").textContent = `${s.drag} drag`;
+    document.getElementById("nyck").textContent = `🗝️ ${s.nycklar}`;
+    const bord = document.getElementById("bord");
+    bord.style.gridTemplateColumns = `repeat(${b.karta[0].length},minmax(0,1fr))`;
+    bord.style.maxWidth = Math.min(640, b.karta[0].length * 58) + "px";
+    bord.innerHTML = b.karta.map((rad, y) => rad.split("").map((c, x) => {
+      const id = x + "," + y, rav = s.rav.some((f) => f.x === x && f.y === y);
+      let cls = "ruta", inn = "";
+      if (c === "#") cls += " v";
+      if (c === "D") { cls += " d" + (s.oppna.includes(id) ? " o" : ""); if (!s.oppna.includes(id)) inn = "🚪"; }
+      if (c === "K" && !s.tagna.includes(id)) inn = "🗝️";
+      if (c === "M") inn = "🏠";
+      if (rav) inn = "🦊";
+      if (s.x === x && s.y === y) inn = GUBBE;
+      return `<div class="${cls}">${inn}</div>`;
+    }).join("")).join("");
+    setTimeout(() => bord.classList.remove("skak"), 260);
+    const best = J.doc["b" + (niva + 1)];
+    document.getElementById("medd").innerHTML = s.klar
+      ? `<b>Hemma! 🏠</b> Du klarade banan på ${s.drag} drag.${best && best.d === s.drag && best.av === (J.me.namn || "Någon") ? " Nytt lagrekord! 🏆" : ""} ${niva < B.length - 1 ? '<button class="liten" id="nasta">Nästa bana</button>' : "<b>Du har klarat alla banor!</b>"}`
+      : esc(MEDD[s.hand] || "Led pepparkaksgubben hem till pepparkakshuset 🏠. Piltangenter, svep eller knapparna.");
+    const n = document.getElementById("nasta"); if (n) n.onclick = () => byt(niva + 1);
+    document.getElementById("banval").innerHTML = B.map((_, i) => `<button class="${i === niva ? "" : "sek"} liten" data-b="${i}" ${i > upplast ? "disabled" : ""} aria-label="Bana ${i + 1}">${i + 1}</button>`).join("");
+    const d = J.doc;
+    const nivaer = Object.entries(d).filter(([k]) => k.startsWith("n_")).map(([, v]) => v).sort((a, b2) => b2.l - a.l);
+    document.getElementById("rekord").innerHTML = B.map((bb, i) => { const r = d["b" + (i + 1)]; return `<li><span>${i + 1}. ${esc(bb.namn)}</span><span>${r ? `${r.d} drag · ${esc(r.av)}` : "–"}</span></li>`; }).join("")
+      + (nivaer.length ? `<li style="margin-top:8px;border:0"><b>Längst kommen:</b></li>` + nivaer.slice(0, 6).map((v) => `<li><span>${esc(v.n)}</span><span>bana ${v.l}</span></li>`).join("") : "");
+    J.progress(`${upplast}/${B.length} banor`, Math.min(3, Math.floor(upplast / 2) + (s.klar && niva === B.length - 1 ? 1 : 0)));
+  }
+
+  document.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { const [dx, dy] = b.dataset.d.split(",").map(Number); flytta(dx, dy); }));
+  document.getElementById("banval").addEventListener("click", (e) => { const b = e.target.closest("[data-b]"); if (b && !b.disabled) byt(+b.dataset.b); });
+  document.getElementById("omb").onclick = () => byt(niva);
+  addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("input,textarea,.modal")) return;
+    const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], " ": [0, 0] }[e.key];
+    if (m) { e.preventDefault(); flytta(...m); }
+  });
+  let sv = null;
+  const bord = document.getElementById("bord");
+  bord.addEventListener("pointerdown", (e) => (sv = { x: e.clientX, y: e.clientY }));
+  bord.addEventListener("pointerup", (e) => {
+    if (!sv) return; const dx = e.clientX - sv.x, dy = e.clientY - sv.y; sv = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) flytta(Math.sign(dx), 0); else flytta(0, Math.sign(dy));
+  });
+
+  J.init({ game: "labyrint", namn: "Pepparkakslabyrinten", onChange: rita });
+}
+</script>
+</body>
+</html>
