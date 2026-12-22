@@ -1,6 +1,6 @@
-# Julspelet – tio julspel för hela familjen
+# Julspelet – elva julspel för hela familjen
 
-Tio svenska julspel i webbläsaren för barn från 7 år och vuxna. Allt sparas automatiskt och flera kan spela tillsammans i samma lag på olika skärmar.
+Elva svenska julspel i webbläsaren för barn från 7 år och vuxna. Allt sparas automatiskt och flera kan spela tillsammans i samma lag på olika skärmar.
 
 | # | Spel | Typ | Samspel |
 |---|------|-----|---------|
@@ -14,6 +14,7 @@ Tio svenska julspel i webbläsaren för barn från 7 år och vuxna. Allt sparas 
 | 8 | Julklappsrimmen | Ordlek | Skriv rim, gissa och gilla varandras |
 | 9 | Tomtebyns mysterium | Escape room, 5 rum, två roller | En ser ledtråden, en ser låset |
 | 10 | Julquizet | Live-quiz, 12 frågor | En värd, alla svarar på sin telefon, barn- och vuxenfrågor |
+| 11 | Lyktfärden | Frågespel, 128 kort med 256 frågor | 2–6 spelare eller grupper vid samma skärm |
 
 ## Så fungerar tekniken
 
@@ -63,10 +64,30 @@ netlify dev            # startar sidan och /api/state med lokala Blobs på http:
 
 - **Gåtor** i Julkalendern: listan `G` i `games/kalender/index.html` ([fråga, [godkända svar …]]).
 - **Quizfrågor:** listan `F` i `games/julquiz/index.html` (rätt svar först, ordningen blandas automatiskt).
+- **Frågekort i Lyktfärden:** `games/lyktfarden/kort.js`. Varje kort har `b` (barn) och `v` (vuxen), båda skrivna `[fråga, rätt svar, fel svar, fel svar]`. Lägg nya kort sist i sin kategori och kör `npm test`.
 - **Labyrintbanor:** `games/labyrint/levels.js` (`#` vägg, `S` start, `M` mål, `K` nyckel, `D` dörr, `F` räv).
 - **Nytt spel:** kopiera ett spel med samma motor (escape room → `verkstad`, äventyr → `stjarnan`) och lägg till ett kort i `SPEL`-listan i `index.html`.
 
 Svar jämförs utan hänsyn till stora och små bokstäver, skiljetecken och inledande ”en/ett”.
+
+## Lyktfärden
+
+Ett eget frågespel för hela familjen vid en skärm. Byns julgran har slocknat, och spelarna bär ljuset längs en snöig stig för att tända den.
+
+- **Två nivåer på varje kort:** varje spelare eller grupp väljer Barn (cirka 7–12 år) eller Vuxen före start. Båda frågorna på kortet hör till samma kategori.
+- **Turen:** välj ett av två kort. Svara direkt för 2 steg, eller se tre alternativ för 1 steg. Fel svar kostar inget.
+- **Stigen:** lägereld ger ett extra steg vid nästa rätta svar, kälkbacken två steg direkt, och stugan hjälper den som ligger sist.
+- **Slutet:** när någon når granen spelas omgången klart. Flera kan dela på segern.
+- **Kategorier:** Kartan & kompassen, Förr i tiden, Skog & hav, Mat & högtider, Lek & sport, Böcker, konst & musik, Snillen & stjärnor, Jul & vinter. 16 kort i varje.
+- **Inga upprepningar:** leken sparas även mellan spelomgångar. Ett kort kommer tillbaka först när alla har använts.
+
+## Tester
+
+```bash
+npm test
+```
+
+Testet kräver bara Node. Det kontrollerar att varje kort i Lyktfärden har kategori, båda nivåerna, fråga, svar och alternativ, och att ingen fråga förekommer två gånger. Det kontrollerar inte att svaren är sanna, så faktakolla nya frågor.
 
 ## Integritet och säkerhet
 
@@ -83,7 +104,9 @@ shared/core.js             Lag, autosparning, synk, hjälpfunktioner
 shared/escape.js           Motor för escape rooms (rum, föremål, lås, roller)
 shared/story.js            Motor för äventyr och detektivspel
 shared/style.css           Gemensam julstil
-games/<spel>/index.html    De tio spelen
+games/<spel>/index.html    De elva spelen
+games/lyktfarden/kort.js    Frågekorten till Lyktfärden
+tests/                     Automatisk kontroll av frågekorten
 netlify/functions/state.mjs  API för delad speldata (Netlify Blobs)
 netlify.toml, package.json Netlify-inställningar
 ```

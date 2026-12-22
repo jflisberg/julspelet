@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyktfärden – Julspelet</title>
+<meta name="description" content="Frågespel för hela familjen vid samma skärm. Bär ljuset genom snön till byns julgran. Varje kort har en barnfråga och en vuxenfråga om Sverige och Europa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+main{padding-bottom:110px}
+.bord{display:grid;gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.bord{grid-template-columns:minmax(0,1fr)}.stig svg{max-width:540px;margin:0 auto}}
+.stig{background:#142a3f;border-radius:var(--r);padding:10px}
+.stig svg{display:block;width:100%;height:auto}
+.stig text{text-anchor:middle;dominant-baseline:central}
+.fortur{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:12px}
+.fortur .fig{font-size:44px;line-height:1}
+.fortur h2{margin:0}
+#turkort{scroll-margin-top:var(--topp,80px)}
+#turkort h2:focus,#turkort .fraga:focus{outline:none}
+.niva{border-radius:99px;padding:3px 12px;font-size:14px;font-weight:800;background:#e7dcc6;color:var(--ink)}
+.valkort{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+.valkort button{flex-direction:column;min-height:150px;color:#fff;font-size:19px;line-height:1.2;padding:14px 8px}
+.valkort .ik{font-size:46px;line-height:1}
+.valkort button:focus-visible,.kort button:focus-visible,.kort summary:focus-visible{outline-color:var(--rod2)}
+.kat{display:inline-flex;gap:8px;align-items:center;color:#fff;border-radius:99px;padding:5px 14px;font-weight:800;font-size:15px}
+.fraga{font-size:clamp(23px,3.4vw,31px);font-weight:800;line-height:1.25;margin:14px 0 18px;overflow-wrap:break-word}
+.knappar{display:grid;gap:10px}
+.knappar button{min-height:58px;font-size:18px;line-height:1.25}
+.kort button.sek{background:var(--gran2);color:var(--sno)}
+.knappar button.sek:disabled{opacity:.7}
+.kort button.ratt,.kort button.ratt:disabled{background:#1c7a45;color:#fff;opacity:1}
+.kort button.fel,.kort button.fel:disabled{background:#8a2a2a;color:#fff;opacity:1}
+.facit{font-size:24px;font-weight:800;line-height:1.25;background:#f0e6d2;border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.handelser{list-style:none;padding:0;margin:0 0 16px}
+.handelser li{padding:3px 0}
+.kort details{margin-top:18px;border-top:2px dashed #cfc3ad;padding-top:12px}
+.kort summary{cursor:pointer;font-weight:800;min-height:32px}
+.kort details p{margin:.6em 0 0}
+.stallning{list-style:none;padding:0;margin:12px 0}
+.stallning li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08);margin-bottom:6px}
+.stallning li.nu{background:var(--guld);color:var(--ink)}
+.stallning .namn{font-weight:800;flex:1;overflow-wrap:anywhere}
+.stallning .fig{font-size:26px;line-height:1}
+.deltagare{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:12px}
+.deltagare .figur{font-size:30px;padding:4px 10px;min-height:48px;background:#e7dcc6}
+.segment{display:inline-flex;border-radius:12px;overflow:hidden;background:#e7dcc6}
+.segment button{border-radius:0;background:none;color:var(--ink);min-height:48px;padding:8px 14px}
+.segment button[aria-pressed=true]{background:var(--gran2);color:var(--sno)}
+.segment button:focus-visible{outline-offset:-4px}
+.kort .bort{background:none;color:var(--ink);padding:8px 12px;min-height:48px}
+@media(max-width:560px){.deltagare{grid-template-columns:auto minmax(0,1fr) auto}.deltagare .segment{grid-column:1/3;grid-row:2}.deltagare .segment button{flex:1}}
+.regler{padding-left:1.2em;margin:0}.regler li{margin-bottom:.5em}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main id="spel"><p>Tänder lyktorna …</p></main>
+<script src="../../shared/core.js"></script>
+<script src="kort.js"></script>
+<script>
+{
+  const J = Jul, esc = J.esc, el = document.getElementById("spel");
+  const KAT = window.LYKT_KATEGORIER, ALLA = {};
+  for (const k of KAT) window.LYKT_KORT[k.id].forEach((c, i) => (ALLA[`${k.id}-${i + 1}`] = { ...c, kat: k }));
+  const NIVA = { b: "Barn", v: "Vuxen" };
+  const FIG = [["🦊", "Räven"], ["🦉", "Ugglan"], ["🦔", "Igelkotten"], ["🐰", "Haren"], ["🐻", "Björnen"], ["🐿️", "Ekorren"]];
+  const LANGD = [[9, "Kort", "9 steg"], [14, "Lagom", "14 steg"], [24, "Lång", "24 steg"]];
+
+  // Stigens särskilda platser
+  const plats = (i, mal) => i <= 0 || i >= mal ? "" : i % 9 === 5 && i < mal - 2 ? "kalke" : i % 7 === 3 ? "eld" : i % 8 === 7 ? "stuga" : "";
+  const PLATS_IK = { eld: "🔥", kalke: "🛷", stuga: "🏡" };
+
+  let upp = J.ls.get("jul.lykt.upp", null) || { g: [{ n: "", f: 0, nv: "b" }, { n: "", f: 1, nv: "v" }], mal: 14 };
+  let sist = "", forraP = null, flyttaFokus = false;
+
+  const slump = (n) => Math.floor(Math.random() * n);
+  const blanda = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = slump(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const steg = (n) => `${n} steg`;
+  const lista = (a) => a.length > 1 ? `${a.slice(0, -1).join(", ")} och ${a[a.length - 1]}` : a[0];
+  const kopia = () => JSON.parse(JSON.stringify(J.doc.s));
+
+  // Leken sparas mellan spelen, så inget kort kommer tillbaka förrän alla har varit framme.
+  function dra(s) {
+    let kvar = (J.doc.kvar || []).filter((id) => ALLA[id]);
+    s.blandad = false;
+    if (!kvar.length) { s.blandad = !!J.doc.kvar; kvar = blanda(Object.keys(ALLA)); }
+    const a = kvar[0], b = kvar.find((id) => ALLA[id].kat !== ALLA[a].kat) || kvar[1];
+    s.val = b ? [a, b] : [a];
+    s.fas = "val"; s.kort = null; s.valt = null; s.modig = false; s.hand = [];
+    return kvar;
+  }
+  function spara(s, mer) { flyttaFokus = true; J.set({ s, ...(mer || {}) }); }
+
+  function starta(g, mal) {
+    const s = { g: g.map((x) => ({ n: x.n.trim() || FIG[x.f][1], f: x.f, nv: x.nv, p: 0, r: 0, a: 0, eld: false })), mal, tur: 0, omg: 1 };
+    forraP = null;
+    const kvar = dra(s);
+    spara(s, { kvar });
+    J.progress("Färden pågår", Math.min(3, J.doc.klara || 0));
+  }
+  function valj(id) {
+    const s = kopia();
+    if (s.fas !== "val" || !s.val.includes(id)) return;
+    const andra = s.val.filter((x) => x !== id);
+    const kvar = (J.doc.kvar || []).filter((x) => !s.val.includes(x)).concat(andra);
+    s.kort = id; s.fas = "fraga"; s.ord = blanda([1, 2, 3]);
+    spara(s, { kvar });
+  }
+  function avgor(ratt, modig, valt) {
+    const s = kopia();
+    if (!["alt", "modig"].includes(s.fas)) return;
+    const g = s.g[s.tur], h = [];
+    g.a++; s.ratt = ratt; s.valt = valt || null; s.modig = modig; s.fas = "svar";
+    if (ratt) {
+      g.r++;
+      let n = modig ? 2 : 1;
+      if (g.eld) { n++; h.push("🔥 Elden ger ett extra steg."); }
+      g.eld = false;
+      g.p = Math.min(s.mal, g.p + n);
+      h.unshift(`👣 ${g.n} går ${steg(n)}.`);
+      const pl = plats(g.p, s.mal);
+      if (pl === "eld") { g.eld = true; h.push("🔥 Lägereld! Nästa rätta svar ger ett extra steg."); }
+      if (pl === "kalke") { g.p = Math.min(s.mal, g.p + 2); h.push("🛷 Kälkbacke! Glid två steg till."); }
+      if (pl === "stuga") {
+        const min = Math.min(...s.g.map((x) => x.p)), sista = s.g.filter((x) => x.p === min && x.p < g.p);
+        sista.forEach((x) => x.p++);
+        h.push(sista.length ? `🏡 Stuga! ${lista(sista.map((x) => x.n))} får lysa upp ett steg till.` : "🏡 Stuga! Alla är redan här.");
+      }
+      if (g.p >= s.mal) h.push(s.tur < s.g.length - 1 ? "🎄 Framme vid granen! Omgången spelas klart så att alla får lika många frågor." : "🎄 Framme vid granen!");
+    } else h.push("Ljuset brinner vidare. Ni står kvar till nästa gång.");
+    s.hand = h;
+    spara(s);
+  }
+  function nasta() {
+    const s = kopia();
+    if (s.fas !== "svar") return;
+    s.tur++;
+    if (s.tur >= s.g.length) {
+      if (s.g.some((x) => x.p >= s.mal)) {
+        s.fas = "slut";
+        const klara = (J.doc.klara || 0) + 1;
+        spara(s, { klara });
+        J.progress(klara === 1 ? "1 färd klar" : `${klara} färder klara`, Math.min(3, klara));
+        return;
+      }
+      s.tur = 0; s.omg++;
+    }
+    const kvar = dra(s);
+    spara(s, { kvar });
+  }
+  function fas(f) { const s = kopia(); if (s.fas !== "fraga") return; s.fas = f; spara(s); }
+
+  // ---------- Spelplanen ----------
+  function koord(i, mal) {
+    const rader = Math.ceil((mal + 1) / 5), r = Math.floor(i / 5), k = i % 5;
+    return [60 + (r % 2 ? 4 - k : k) * 100, 56 + (rader - 1 - r) * 100];
+  }
+  function karta(s) {
+    const rader = Math.ceil((s.mal + 1) / 5), fram = Math.max(...s.g.map((x) => x.p));
+    const pkt = Array.from({ length: s.mal + 1 }, (_, i) => koord(i, s.mal));
+    const d = (n) => "M" + pkt.slice(0, n + 1).map((p) => p.join(" ")).join("L");
+    const noder = pkt.map(([x, y], i) => {
+      const tand = i <= fram, pl = plats(i, s.mal);
+      if (i === s.mal) return `<circle cx="${x}" cy="${y}" r="40" fill="${tand ? "#f4c34f" : "#24435e"}"/><text x="${x}" y="${y}" font-size="52">🎄</text>`;
+      return `${tand ? `<circle cx="${x}" cy="${y}" r="32" fill="#f4c34f" opacity=".28"/>` : ""}<circle cx="${x}" cy="${y}" r="23" fill="${tand ? "#f4c34f" : "#24435e"}" stroke="${tand ? "#fff3cf" : "#5f7f99"}" stroke-width="3"/>${pl ? `<text x="${x}" y="${y}" font-size="25">${PLATS_IK[pl]}</text>` : i ? `<text x="${x}" y="${y}" font-size="17" font-weight="800" fill="${tand ? "#211c18" : "#c9d8e4"}">${i}</text>` : `<text x="${x}" y="${y}" font-size="13" font-weight="800" fill="#211c18">Start</text>`}`;
+    }).join("");
+    const figurer = s.g.map((g, i) => {
+      const [x, y] = figPos(s, i, g.p);
+      return `<g data-fig="${i}" style="transform:translate(${x}px,${y}px)"><circle r="19" fill="#fbf7ef" stroke="${i === s.tur && s.fas !== "slut" ? "#c4252e" : "#211c18"}" stroke-width="${i === s.tur && s.fas !== "slut" ? 4 : 2}"/><text font-size="24">${FIG[g.f][0]}</text></g>`;
+    }).join("");
+    return `<div class="stig"><svg viewBox="0 0 520 ${rader * 100 + 12}" role="img" aria-label="Stigen till granen. ${esc(s.g.map((g) => `${g.n}: steg ${g.p} av ${s.mal}`).join(". "))}">
+      <path d="${d(s.mal)}" fill="none" stroke="#e9f1f4" stroke-opacity=".28" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+      ${fram ? `<path d="${d(fram)}" fill="none" stroke="#f4c34f" stroke-opacity=".55" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>` : ""}${noder}${figurer}</svg></div>`;
+  }
+  // Figurer på samma plats sprids runt lyktan så att alla syns.
+  function figPos(s, i, p) {
+    const [x, y] = koord(p, s.mal), har = s.g.map((g, k) => k).filter((k) => s.g[k].p === s.g[i].p), n = har.indexOf(i);
+    const [dx, dy] = [[-24, -24], [24, -24], [-24, 24], [24, 24], [0, -34], [0, 34]][n];
+    return [x + dx, y + dy];
+  }
+  function animera(s) {
+    const nu = s.g.map((g) => g.p);
+    if (forraP && forraP.length === nu.length && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      nu.forEach((p, i) => {
+        if (p <= forraP[i]) return;
+        const bilder = [];
+        for (let q = forraP[i]; q <= p; q++) { const [x, y] = figPos(s, i, q); bilder.push({ transform: `translate(${x}px,${y}px)` }); }
+        const f = el.querySelector(`[data-fig="${i}"]`);
+        if (f && f.animate) f.animate(bilder, { duration: 380 * (bilder.length - 1), easing: "ease-in-out" });
+      });
+    }
+    forraP = nu;
+  }
+
+  // ---------- Vyer ----------
+  const katChip = (k) => `<span class="kat" style="background:${k.farg}"><span aria-hidden="true">${k.ik}</span>${esc(k.namn)}</span>`;
+  const REGLER = `<ol class="regler">
+    <li>Byns julgran har slocknat. Först fram med ljuset vinner.</li>
+    <li>När det är din tur väljer du ett av två kort. Du får frågan på din egen nivå, Barn eller Vuxen.</li>
+    <li><b>Svara direkt:</b> säg svaret högt utan att se alternativen. Rätt svar ger 2 steg.</li>
+    <li><b>Se tre alternativ:</b> tryck på det du tror på. Rätt svar ger 1 steg.</li>
+    <li>Fel svar? Du står kvar, men tappar inget.</li>
+    <li>Tre sorters platser på stigen hjälper till:<br>🔥 <b>Lägereld:</b> nästa rätta svar ger ett extra steg.<br>🛷 <b>Kälkbacke:</b> glid två steg till.<br>🏡 <b>Stuga:</b> den som är sist får gå ett steg.</li>
+    <li>När någon når granen spelas omgången klart. Kommer flera fram delar ni på segern.</li></ol>`;
+
+  function vyStart() {
+    const g = upp.g;
+    return `<h1>Lyktfärden</h1>
+      <p style="max-width:40em">Bär ljuset genom snön till byns gran. Varje kort har två frågor, en för barn och en för vuxna, om Sverige, Europa och julen.</p>
+      <div class="bord"><section class="kort"><h2>Vilka ska med?</h2>
+        <p>En spelare kan vara en person eller en hel grupp. Välj nivå för var och en.</p>
+        ${g.map((x, i) => `<div class="deltagare">
+          <button type="button" class="figur" data-fig-byt="${i}" aria-label="Byt figur, nu ${FIG[x.f][1]}" title="Byt figur" ${g.length === FIG.length ? "disabled" : ""}>${FIG[x.f][0]}</button>
+          <input id="namn${i}" data-namn="${i}" maxlength="18" autocomplete="off" aria-label="Namn på spelare ${i + 1}" placeholder="${FIG[x.f][1]}" value="${esc(x.n)}">
+          <span class="segment" role="group" aria-label="Nivå för spelare ${i + 1}">${["b", "v"].map((n) => `<button type="button" data-niva="${i},${n}" aria-pressed="${x.nv === n}">${NIVA[n]}</button>`).join("")}</span>
+          ${g.length > 2 ? `<button type="button" class="bort" data-bort="${i}" aria-label="Ta bort spelare ${i + 1}">✕</button>` : "<span></span>"}</div>`).join("")}
+        ${g.length < 6 ? `<button type="button" class="sek" data-gor="fler">Lägg till spelare</button>` : ""}
+        <h3 style="margin-top:24px">Hur lång är färden?</h3>
+        <span class="segment" role="group" aria-label="Färdens längd">${LANGD.map(([n, namn, t]) => `<button type="button" data-mal="${n}" aria-pressed="${upp.mal === n}">${namn}<span style="font-weight:400;font-size:14px">${t}</span></button>`).join("")}</span>
+        <div class="rad" style="margin-top:24px"><button type="button" class="rod" data-gor="start" style="font-size:20px;min-height:56px">Tänd lyktan och börja</button></div>
+      </section>
+      <section class="panel"><h2>Så spelar ni</h2>${REGLER}</section></div>`;
+  }
+  const stallning = (s) => `<ul class="stallning">${s.g.map((g, i) => `<li class="${i === s.tur && s.fas !== "slut" ? "nu" : ""}"><span class="fig" aria-hidden="true">${FIG[g.f][0]}</span><span class="namn">${esc(g.n)}</span><span>${NIVA[g.nv]}</span>${g.eld ? `<span title="Extra steg vid nästa rätta svar">🔥</span>` : ""}<b>${g.p}/${s.mal}</b></li>`).join("")}</ul>`;
+
+  function vyKort(s) {
+    const g = s.g[s.tur], c = s.kort && ALLA[s.kort];
+    const topp = `<div class="fortur"><span class="fig" aria-hidden="true">${FIG[g.f][0]}</span><h2 tabindex="-1">${esc(g.n)}</h2><span class="niva">${NIVA[g.nv]}</span></div>`;
+    if (s.fas === "val") return `${topp}
+      ${s.blandad ? `<p><b>Alla kort har varit framme, så leken är blandad på nytt.</b></p>` : ""}
+      <p>${s.val.length > 1 ? "Välj ett av de två korten." : "Ett enda kort är kvar i leken. Vänd på det!"}${g.eld ? " 🔥 Rätt svar ger ett extra steg." : ""}</p>
+      <div class="valkort">${s.val.map((id) => `<button type="button" data-kort="${id}" style="background:${ALLA[id].kat.farg}"><span class="ik" aria-hidden="true">${ALLA[id].kat.ik}</span>${esc(ALLA[id].kat.namn)}</button>`).join("")}</div>`;
+    const [fraga, ...svar] = c[g.nv], fram = `${topp}${katChip(c.kat)}<p class="fraga" tabindex="-1">${esc(fraga)}</p>`;
+    const extra = g.eld ? 1 : 0;
+    if (s.fas === "fraga") return `${fram}<div class="knappar">
+      <button type="button" data-gor="modig">Svara direkt (${steg(2 + extra)})</button>
+      <button type="button" class="sek" data-gor="alt">Se tre alternativ (${steg(1 + extra)})</button></div>`;
+    if (s.fas === "modig") return `${fram}<p>Säg svaret högt. Titta sedan efter om det stämmer.</p>
+      <div class="knappar"><button type="button" data-gor="facit">Visa rätt svar</button></div>`;
+    const ord = s.ord.map((k) => svar[k - 1]);
+    if (s.fas === "alt") return `${fram}<div class="knappar">${ord.map((o) => `<button type="button" class="sek" data-svar="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+    // svar
+    const and = g.nv === "b" ? "v" : "b", ao = c[and];
+    return `${fram}
+      ${s.modig ? `<p class="facit">${esc(svar[0])}</p>` : `<div class="knappar" style="margin-bottom:16px">${ord.map((o) => `<button type="button" disabled class="sek ${o === svar[0] ? "ratt" : o === s.valt ? "fel" : ""}">${o === svar[0] ? "✓ " : o === s.valt ? "✕ " : ""}${esc(o)}</button>`).join("")}</div>`}
+      <p class="${s.ratt ? "ratt-text" : "fel-text"}" role="status" style="font-size:20px;margin-bottom:4px">${s.ratt ? "Rätt svar!" : "Inte rätt den här gången."}</p>
+      <ul class="handelser">${s.hand.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
+      <div class="knappar"><button type="button" class="rod" data-gor="nasta">${s.tur === s.g.length - 1 && s.g.some((x) => x.p >= s.mal) ? "Se vem som vann" : "Nästa spelare"}</button></div>
+      <details><summary>Vänd på kortet och se ${and === "b" ? "barnfrågan" : "vuxenfrågan"}</summary><p>${esc(ao[0])}</p><p><b>Svar:</b> ${esc(ao[1])}</p></details>`;
+  }
+  function vyFacit(s) {
+    const g = s.g[s.tur], c = ALLA[s.kort];
+    return vyKort(s).replace(/<p>Säg svaret[\s\S]*$/, "") + `<p class="facit" role="status">${esc(c[g.nv][1])}</p><p>Var det rätt?</p>
+      <div class="knappar"><button type="button" class="ratt" data-gor="ja">Ja, vi hade rätt</button><button type="button" class="sek" data-gor="nej">Nej, inte den här gången</button></div>`;
+  }
+  function vySlut(s) {
+    const v = s.g.filter((g) => g.p >= s.mal);
+    return `<div class="vinst"><div class="stor" aria-hidden="true">🎄✨</div><h2 tabindex="-1">${v.length > 1 ? "Delad seger!" : `${esc(v[0].n)} vann!`}</h2>
+      <p style="font-size:19px">${lista(v.map((g) => `${FIG[g.f][0]} ${esc(g.n)}`))} tände byns julgran.</p></div>
+      <h3>Rätta svar</h3><ul class="handelser">${s.g.map((g) => `<li>${FIG[g.f][0]} <b>${esc(g.n)}</b> (${NIVA[g.nv]}): ${g.r} av ${g.a}</li>`).join("")}</ul>
+      <div class="knappar"><button type="button" class="rod" data-gor="igen">Spela igen med samma spelare</button><button type="button" class="sek" data-gor="nytt">Ändra spelare</button></div>`;
+  }
+
+  let facit = false; // visar rätt svar på den här skärmen efter "Svara direkt"
+  function rita() {
+    const s = J.doc.s, giltig = s && Array.isArray(s.g) && (!s.kort || ALLA[s.kort]) && (s.fas !== "val" || s.val.every((id) => ALLA[id]));
+    if (!giltig || s.fas !== "modig") facit = false;
+    const nyckel = giltig ? JSON.stringify([s, facit]) : JSON.stringify(["upp", upp.g.map((x) => [x.f, x.nv]), upp.mal]);
+    if (nyckel === sist) return;
+    sist = nyckel;
+    if (!giltig) { forraP = null; J.render(el, vyStart()); flyttaFokus = false; return; }
+    el.innerHTML = `<div class="bord"><section class="kort" id="turkort">${s.fas === "slut" ? vySlut(s) : facit ? vyFacit(s) : vyKort(s)}</section>
+      <section aria-label="Spelplan">${karta(s)}${stallning(s)}
+        <div class="rad"><button type="button" class="sek liten" data-gor="regler">Regler</button>${s.fas === "slut" ? "" : `<button type="button" class="sek liten" data-gor="avsluta">Avsluta spelet</button>`}<span class="hint">Omgång ${s.omg} · ${(J.doc.kvar || []).length} kort kvar i leken</span></div></section></div>`;
+    animera(s);
+    if (flyttaFokus) {
+      flyttaFokus = false;
+      const kort = document.getElementById("turkort"), h = document.getElementById("topp").offsetHeight + 12;
+      document.documentElement.style.setProperty("--topp", h + "px");
+      const t = kort.getBoundingClientRect().top;
+      if (t < h - 4 || t > innerHeight * 0.4) kort.scrollIntoView({ block: "start" });
+      (kort.querySelector(".fraga") || kort.querySelector("h2")).focus({ preventScroll: true });
+    }
+  }
+  function sparaUpp() { J.ls.set("jul.lykt.upp", upp); rita(); }
+  const ledig = (fran) => { for (let k = 1; k <= FIG.length; k++) { const f = (fran + k) % FIG.length; if (!upp.g.some((x) => x.f === f)) return f; } return fran; };
+
+  el.addEventListener("input", (e) => { const i = e.target.dataset.namn; if (i !== undefined) { upp.g[+i].n = e.target.value; J.ls.set("jul.lykt.upp", upp); } });
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.figByt !== undefined) { const x = upp.g[+d.figByt]; x.f = ledig(x.f); return sparaUpp(); }
+    if (d.niva) { const [i, n] = d.niva.split(","); upp.g[+i].nv = n; return sparaUpp(); }
+    if (d.mal) { upp.mal = +d.mal; return sparaUpp(); }
+    if (d.bort !== undefined) { upp.g.splice(+d.bort, 1); el.innerHTML = ""; return sparaUpp(); }
+    if (d.kort) return valj(d.kort);
+    if (d.svar !== undefined) { const s = J.doc.s, r = ALLA[s.kort][s.g[s.tur].nv][1]; return avgor(d.svar === r, false, d.svar); }
+    const gor = {
+      fler() { upp.g.push({ n: "", f: ledig(upp.g[upp.g.length - 1].f), nv: "b" }); sparaUpp(); },
+      start() { starta(upp.g, upp.mal); },
+      modig() { fas("modig"); }, alt() { fas("alt"); },
+      facit() { facit = true; flyttaFokus = true; rita(); },
+      ja() { avgor(true, true); }, nej() { avgor(false, true); },
+      nasta, igen() { const s = J.doc.s; starta(s.g, s.mal); },
+      nytt() { J.set({ s: null }); scrollTo(0, 0); },
+      regler() { J.modal(`<h2>Så spelar ni</h2>${REGLER}<div class="rad" style="margin-top:16px"><button data-stang>Stäng</button></div>`, (m) => m.querySelector("[data-stang]").focus()); },
+      avsluta() { J.bekrafta(b, () => { J.set({ s: null }); scrollTo(0, 0); }, "Säker? Tryck igen"); },
+    }[d.gor];
+    if (gor) gor();
+  });
+
+  J.init({ game: "lyktfarden", namn: "Lyktfärden", onChange: rita });
+}
+</script>
+</body>
+</html>
