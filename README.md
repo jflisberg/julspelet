@@ -1,6 +1,6 @@
-# Julspelet – elva julspel för hela familjen
+# Julspelet – tolv julspel för hela familjen
 
-Elva svenska julspel i webbläsaren för barn från 7 år och vuxna. Allt sparas automatiskt och flera kan spela tillsammans i samma lag på olika skärmar.
+Tolv svenska julspel i webbläsaren för barn från 7 år och vuxna. Allt sparas automatiskt och flera kan spela tillsammans i samma lag på olika skärmar.
 
 | # | Spel | Typ | Samspel |
 |---|------|-----|---------|
@@ -15,6 +15,7 @@ Elva svenska julspel i webbläsaren för barn från 7 år och vuxna. Allt sparas
 | 9 | Tomtebyns mysterium | Escape room, 5 rum, två roller | En ser ledtråden, en ser låset |
 | 10 | Julquizet | Live-quiz, 12 frågor | En värd, alla svarar på sin telefon, barn- och vuxenfrågor |
 | 11 | Lyktfärden | Frågespel, 128 kort med 256 frågor | 2–6 spelare eller grupper vid samma skärm |
+| 12 | Lund till Kebnekaise | Enhörningsäventyr, 8 banor | Lagrekord per bana och svårighetsgrad |
 
 ## Så fungerar tekniken
 
@@ -66,6 +67,7 @@ netlify dev            # startar sidan och /api/state med lokala Blobs på http:
 - **Quizfrågor:** listan `F` i `games/julquiz/index.html` (rätt svar först, ordningen blandas automatiskt).
 - **Frågekort i Lyktfärden:** `games/lyktfarden/kort.js`. Varje kort har `b` (barn) och `v` (vuxen), båda skrivna `[fråga, rätt svar, fel svar, fel svar]`. Lägg nya kort sist i sin kategori och kör `npm test`.
 - **Labyrintbanor:** `games/labyrint/levels.js` (`#` vägg, `S` start, `M` mål, `K` nyckel, `D` dörr, `F` räv).
+- **Banor i Lund till Kebnekaise:** `games/enhorning/banor.js`. Varje bana är en rad tecken, och listan överst i filen förklarar dem. Låtarna ligger i `LATAR` i `musik.js`. Kör `npm test` efteråt.
 - **Nytt spel:** kopiera ett spel med samma motor (escape room → `verkstad`, äventyr → `stjarnan`) och lägg till ett kort i `SPEL`-listan i `index.html`.
 
 Svar jämförs utan hänsyn till stora och små bokstäver, skiljetecken och inledande ”en/ett”.
@@ -81,6 +83,17 @@ Ett eget frågespel för hela familjen vid en skärm. Byns julgran har slocknat,
 - **Kategorier:** Kartan & kompassen, Förr i tiden, Skog & hav, Mat & högtider, Lek & sport, Böcker, konst & musik, Snillen & stjärnor, Jul & vinter. 16 kort i varje.
 - **Inga upprepningar:** leken sparas även mellan spelomgångar. Ett kort kommer tillbaka först när alla har använts.
 
+## Lund till Kebnekaise
+
+Ett äventyrsspel för cirka 7–16 år. Norrskenet har tappat sina färger, och enhörningen Silva galopperar genom Sverige för att hämta tillbaka dem.
+
+- **Åtta banor:** Lund, Öland, Småland, Bohuslän, Stockholm, Dalarna, Höga kusten och Kebnekaise. Varje bana har eget landskap, egna hinder och en egen nyskriven låt i folkmusikstil. Musiken växer efter varje norrskensvalv.
+- **Tre svårighetsgrader:** Föl (cirka 7–9 år), Äventyr (cirka 10–12) och Mästare (cirka 13–16). De svårare går fortare, har fler hinder och ger färre hjärtan.
+- **Styrning:** mellanslag hoppar (två gånger för dubbelhopp, håll in för att sväva), pil höger eller X stöter med hornet, P pausar. På pekskärm hoppar högra halvan och vänstra halvan stöter.
+- **Samla:** tre stjärnor per bana och 24 kristaller, som låser upp nya manar till Silva.
+- **Sparas:** banor, kristaller och man sparas på enheten. Lagets högsta poäng delas med laget.
+- **Grafik och ljud:** allt ritas och spelas direkt i webbläsaren, i skärmens fulla upplösning. Det finns inga bild- eller ljudfiler.
+
 ## Tester
 
 ```bash
@@ -88,6 +101,8 @@ npm test
 ```
 
 Testet kräver bara Node. Det kontrollerar att varje kort i Lyktfärden har kategori, båda nivåerna, fråga, svar och alternativ, och att ingen fråga förekommer två gånger. Det kontrollerar inte att svaren är sanna, så faktakolla nya frågor.
+
+Testet spelar också igenom varje bana i Lund till Kebnekaise i alla tre svårighetsgrader. Det kontrollerar att banan går att klara utan skada, att alla kristaller går att nå och att takterna i musiken går jämnt ut.
 
 ## Integritet och säkerhet
 
@@ -104,9 +119,10 @@ shared/core.js             Lag, autosparning, synk, hjälpfunktioner
 shared/escape.js           Motor för escape rooms (rum, föremål, lås, roller)
 shared/story.js            Motor för äventyr och detektivspel
 shared/style.css           Gemensam julstil
-games/<spel>/index.html    De elva spelen
+games/<spel>/index.html    De tolv spelen
 games/lyktfarden/kort.js    Frågekorten till Lyktfärden
-tests/                     Automatisk kontroll av frågekorten
+games/enhorning/           Lund till Kebnekaise: banor.js, motor.js, grafik.js, musik.js
+tests/                     Automatisk kontroll av frågekort, banor och musik
 netlify/functions/state.mjs  API för delad speldata (Netlify Blobs)
 netlify.toml, package.json Netlify-inställningar
 ```

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lund till Kebnekaise – Julspelet</title>
+<meta name="description" content="Enhörningsäventyr genom Sverige: galoppera med Silva från Lund till Kebnekaise och ge norrskenet dess färger tillbaka. Åtta banor med egen musik och tre svårighetsgrader, för cirka 7 till 16 år.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../shared/style.css">
+<style>
+.hjalte{position:relative;border-radius:20px;overflow:hidden;height:clamp(230px,36vw,380px);background:#040b22;margin-bottom:20px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.hjalte canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hjalte div{position:absolute;left:clamp(16px,4vw,40px);top:clamp(16px,3.4vw,36px);max-width:min(56%,460px);text-shadow:0 2px 12px #040b22,0 0 3px #040b22}
+.hjalte h1{font-size:clamp(34px,6.4vw,68px);color:#fff;margin:0 0 .15em}
+.hjalte p{font-size:clamp(15px,1.8vw,19px);margin:0}
+.lay{display:grid;gap:20px;grid-template-columns:minmax(0,320px) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+.karta{grid-row:1/3;background:linear-gradient(#17406a,#0d2745);border-radius:18px;padding:8px}
+.karta svg{display:block;width:100%;height:auto;max-height:640px}
+.nod{cursor:pointer}.nod[aria-disabled=true]{cursor:default}
+.nod:focus{outline:none}.nod:focus-visible .ring{stroke:#fff;stroke-width:5}
+.bankort h2{margin-bottom:.1em}
+.bankort .plats{font-weight:800;color:#6b6157;margin-bottom:.6em}
+.fakta{border-left:5px solid var(--guld);padding:2px 0 2px 12px;font-size:16px}
+.val{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.val button{flex-direction:column;gap:0;padding:8px 6px;line-height:1.25}
+.val button small{font-weight:700;font-size:13px}
+.kort .val button.sek,.kort button.sek{background:#ebe3d4;color:var(--ink)}
+.val button[aria-pressed=true]{box-shadow:0 0 0 3px var(--rod2)}
+.spela{width:100%;font-size:22px;min-height:58px}
+.under{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));margin-top:20px}
+.manar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.manar button{flex-direction:column;gap:4px;padding:8px 4px;font-size:14px;background:rgba(255,255,255,.1);color:var(--sno);line-height:1.2}
+.manar button[aria-pressed=true]{box-shadow:0 0 0 3px var(--guld)}
+.manar i{display:block;width:80%;height:16px;border-radius:9px}
+.manar button:disabled{opacity:.6}
+.lista{list-style:none;padding:0;margin:0}
+.lista li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.styrning td{padding:4px 12px 4px 0;vertical-align:top}.styrning td:first-child{font-weight:800;color:var(--guld);white-space:nowrap}
+/* Spelet täcker hela skärmen */
+#spel{position:fixed;inset:0;z-index:40;background:#040b22;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+#spel[hidden]{display:none}
+#duk{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.hud .bricka{background:rgba(6,14,40,.62);border-radius:99px;padding:6px 13px;font-weight:800;font-size:18px;display:flex;gap:5px;align-items:center;min-height:40px;font-variant-numeric:tabular-nums}
+.hud svg{width:22px;height:22px;display:block}.hud .av{opacity:.25;filter:grayscale(1)}
+.hud .hoger{margin-left:auto;display:flex;gap:8px}
+.hud button{pointer-events:auto;background:rgba(6,14,40,.62);color:#fff;border-radius:99px;min-width:46px;min-height:46px;padding:0}
+.hud button svg{width:24px;height:24px}
+.vag{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(46vw,420px);height:10px;border-radius:9px;background:rgba(6,14,40,.6)}
+.vag i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#6dffc4,#6d8bff,#c45cff)}
+.vag b{position:absolute;top:-4px;width:4px;height:18px;border-radius:3px;background:#fff}
+.tumme{position:absolute;bottom:max(92px,calc(env(safe-area-inset-bottom) + 80px));width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.65);background:rgba(6,14,40,.38);display:none;place-items:center;font-weight:800;font-size:18px;color:#fff;pointer-events:none}
+.tumme.tryckt{background:rgba(255,255,255,.35)}
+#t-stot{left:max(22px,env(safe-area-inset-left))}#t-hopp{right:max(22px,env(safe-area-inset-right))}
+#t-stot.vila{opacity:.4}
+.pek .tumme{display:grid}
+.skylt{position:absolute;left:50%;top:max(70px,11%);transform:translateX(-50%);width:max-content;max-width:88%;text-align:center;pointer-events:none;font-size:clamp(18px,2.6vw,24px);font-weight:800;background:rgba(6,14,40,.72);border-radius:16px;padding:10px 20px;opacity:0;transition:opacity .3s}
+.skylt.pa{opacity:1}
+.lucka{position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(4,10,32,.55);overflow:auto;touch-action:auto}
+.lucka[hidden]{display:none}
+.lucka .kort{width:min(500px,100%);text-align:center}
+.lucka .rad{justify-content:center}
+.stj{display:flex;justify-content:center;gap:6px;margin:4px 0 8px}.stj svg{width:62px;height:62px}
+.resultat{margin:0 auto 14px;border-collapse:collapse}.resultat td{padding:3px 10px;text-align:left}.resultat td+td{text-align:right;font-weight:800}
+@media(max-width:820px){.lay{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.karta{grid-row:auto}.bankort{order:-1}.karta svg{max-height:560px}}
+@media(max-height:430px){.lucka .kort{padding:12px 18px}.stj svg{width:40px;height:40px}.hud .bricka{font-size:16px;min-height:34px}.lucka h2{font-size:28px;margin-bottom:.15em}.lucka p{margin-bottom:.4em}.resultat{margin-bottom:6px}.resultat td{padding:0 10px}.tumme{width:72px;height:72px;bottom:40px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="sno"></div>
+<header class="topp" id="topp"></header>
+<main>
+  <section class="hjalte"><canvas id="hjalte" role="img" aria-label="Enhörningen Silva under norrskenet"></canvas>
+    <div><h1>Lund till Kebnekaise</h1><p>Galoppera med enhörningen Silva genom hela Sverige och ge norrskenet dess färger tillbaka.</p></div></section>
+  <div class="lay">
+    <div class="karta" id="karta"></div>
+    <section class="kort bankort" id="bankort"></section>
+    <section class="panel hjalp"><h3>Så spelar du</h3>
+      <table class="styrning"><tbody>
+        <tr><td>Hoppa</td><td>Mellanslag eller pil upp. Tryck igen i luften för ett dubbelhopp.</td></tr>
+        <tr><td>Sväva</td><td>Håll in hoppet. I uppvind bär det Silva uppåt.</td></tr>
+        <tr><td>Stöt</td><td>Pil höger eller X. Krossar is, snöbollar, troll och kråkor, men inte stenar.</td></tr>
+        <tr><td>Paus</td><td>P eller Esc.</td></tr>
+        <tr><td>Pekskärm</td><td>Högra halvan av skärmen hoppar, vänstra halvan stöter.</td></tr>
+      </tbody></table>
+      <div class="rad" id="ljudval"></div></section>
+  </div>
+  <div class="under">
+    <section class="panel"><h3>Silvas man</h3><p class="hint" id="manhint"></p><div class="manar" id="manar"></div></section>
+    <section class="panel"><h3>Lagets rekord</h3><p class="hint" id="rekordlage"></p><ol class="lista" id="rekord"></ol></section>
+  </div>
+</main>
+
+<div id="spel" hidden>
+  <canvas id="duk" aria-label="Spelplan"></canvas>
+  <div class="hud"><span class="bricka" id="h-hjartan"></span><span class="bricka" id="h-stoft"></span><span class="bricka" id="h-kr"></span>
+    <span class="hoger"><button id="b-ljud" aria-label="Musik av eller på"></button><button id="b-paus" aria-label="Paus"><svg viewBox="0 0 24 24" fill="#fff"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button></span></div>
+  <div class="skylt" id="skylt" aria-live="polite"></div>
+  <div class="tumme" id="t-stot">Stöt</div><div class="tumme" id="t-hopp">Hopp</div>
+  <div class="vag" id="vag"></div>
+  <div class="lucka" id="lucka" hidden></div>
+</div>
+
+<script src="../../shared/core.js"></script>
+<script src="banor.js"></script>
+<script src="motor.js"></script>
+<script src="musik.js"></script>
+<script src="grafik.js"></script>
+<script>
+{
+  const J = Jul, E = ENH, M = ENH_MUSIK, R = ENH_GRAFIK, B = ENH_BANOR, $ = (i) => document.getElementById(i), esc = J.esc;
+  const sparat = { klar: {}, man: "silver", lage: "lugn", musik: true, ljud: true, ...J.ls.get("jul.enh", {}) };
+  if (!E.LAGEN[sparat.lage]) sparat.lage = "lugn"; if (!R.MANAR[sparat.man]) sparat.man = "silver";
+  const spara = () => J.ls.set("jul.enh", sparat);
+  const klar = (i) => sparat.klar[B[i].id], oppen = (i) => i === 0 || !!klar(i - 1);
+  const antalKr = () => Object.values(sparat.klar).reduce((n, k) => n + k.kr.filter(Boolean).length, 0);
+  const antalKlara = () => B.filter((_, i) => klar(i)).length;
+  const STJ = (pa) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.8l-6.3 3.4L7 14.1 1.8 9.2l7.1-.9z" fill="${pa ? "#f4b92f" : "#d9d0c0"}" stroke="${pa ? "#b97a10" : "#b8ad9a"}" stroke-width="1"/></svg>`;
+  const HJ = '<svg viewBox="0 0 24 24" class="KL"><path d="M12 21C2 14 3 5 8 5c2.4 0 3.4 1.6 4 3 .6-1.400 1.600-3 4-3 5 0 6 9-4 16z" fill="#ff4a6c" stroke="#fff" stroke-width="1.300"/></svg>';
+  const KR = (f, pa) => `<svg viewBox="0 0 24 24" class="${pa ? "" : "av"}"><path d="M12 1l7 8-7 14L5 9z" fill="${f}" stroke="#fff" stroke-width="1.300"/><path d="M5 9l7 2 7-2M12 11v12" stroke="#fff" stroke-opacity=".7" fill="none"/></svg>`;
+  let vald = Math.min(B.length - 1, Math.max(0, B.findIndex((_, i) => !klar(i)))); if (antalKlara() === B.length) vald = B.length - 1;
+  const namn = () => J.me.namn || "Någon";
+
+  /* ---------- Startsidan ---------- */
+  const LAND = [[11.1,59],[11.3,58.35],[11.8,57.7],[12.1,57.2],[12.6,56.75],[12.65,56.25],[12.9,55.65],[12.9,55.4],[14.2,55.4],[14.35,55.85],[15.6,56.15],[16.05,56.2],[16.45,56.75],[16.65,57.5],[16.8,58.45],[17.9,58.85],[18.95,59.65],[18.4,60.25],[17.3,60.65],[17.2,61.6],[17.5,62.4],[18.6,62.95],[20.4,63.7],[21.3,64.5],[21.5,65.25],[22.4,65.8],[24.15,65.8],[23.7,66.4],[23.9,67.1],[23.5,67.9],[21.9,68.45],[20.6,69.05],[19.95,68.4],[18.1,68.5],[17.9,68],[16.6,67.7],[16.2,67.1],[15.5,66.3],[14.6,66.1],[14.5,65.2],[13.7,64.6],[14.1,64],[12.75,64],[12.1,63.4],[12.2,62.5],[12.15,61.7],[12.85,61.3],[12.3,60.9],[12.55,60.4],[11.85,59.85],[11.75,59.3]];
+  const pr = (lo, la) => [(lo - 10.4) * 22.5 + 12, (69.3 - la) * 42 + 10];
+  const vagform = (p) => "M" + p.map(([a, b]) => pr(a, b).map((v) => v.toFixed(1)).join(" ")).join("L") + "Z";
+  function rita() {
+    if (!$("spel").hidden) return;
+    const k = antalKlara(), kr = antalKr(), b = B[vald], q = klar(vald), L = sparat.lage;
+    const P = B.map((x) => pr(x.lon, x.lat));
+    $("karta").innerHTML = `<svg viewBox="0 0 340 610" role="group" aria-label="Karta över Sverige med åtta banor">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#f6fbff"/><stop offset=".55" stop-color="#bfdccb"/><stop offset="1" stop-color="#8fbf86"/></linearGradient></defs>
+      <path d="${vagform(LAND)}" fill="url(#lg)" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/>
+      <path d="${vagform([[16.4,56.2],[16.6,56.25],[17.1,57.3],[16.95,57.3]])}" fill="#8fbf86" stroke="#fff" stroke-width="2"/><path d="${vagform([[18.15,56.95],[18.8,57.4],[19.1,57.9],[18.7,57.85],[18.1,57.5]])}" fill="#8fbf86" stroke="#fff" stroke-width="2"/>
+      <path d="M${P.map((p) => p.join(" ")).join("L")}" fill="none" stroke="#1b3a5e" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" opacity=".7"/>
+      ${B.map((x, i) => { const [a, c] = P[i], o = oppen(i), v = i === vald, hoger = i !== 3 && i !== 0 && i !== 5; return `<g class="nod" data-i="${i}" tabindex="${o ? 0 : -1}" role="button" aria-disabled="${!o}" aria-label="Bana ${i + 1}, ${esc(x.namn)}${o ? "" : ", låst"}${klar(i) ? ", klarad" : ""}">
+        ${v ? `<circle cx="${a}" cy="${c}" r="22" fill="none" stroke="#f4c34f" stroke-width="4"/>` : ""}<circle class="ring" cx="${a}" cy="${c}" r="15.500" fill="${o ? (klar(i) ? x.kristall : "#8f1820") : "#6f8296"}" stroke="#fff" stroke-width="2.500"/>
+        <text x="${a}" y="${c + 5.5}" text-anchor="middle" font-size="16" font-weight="800" fill="${klar(i) ? "#10131f" : "#fff"}">${o ? i + 1 : "🔒"}</text></g>`; }).join("")}</svg>`;
+    $("karta").querySelectorAll(".nod").forEach((n) => { const g = () => { const i = +n.dataset.i; if (oppen(i)) { vald = i; rita(); $("karta").querySelector(`[data-i="${i}"]`).focus({ preventScroll: true }); } }; n.onclick = g; n.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g(); } }; });
+    $("bankort").innerHTML = `<h2>${vald + 1}. ${esc(b.namn)}</h2><p class="plats">${esc(b.plats)}</p><p>${esc(b.intro)}</p><p class="fakta"><b>Visste du?</b> ${esc(b.fakta)}</p>
+      <div class="rad" style="margin-bottom:14px"><span class="rad" style="gap:2px" aria-label="${q ? q.stj : 0} av 3 stjärnor">${[1, 2, 3].map((n) => STJ(q && q.stj >= n).replace("<svg", '<svg width="34" height="34"')).join("")}</span><span class="rad" style="gap:2px" aria-label="${q ? q.kr.filter(Boolean).length : 0} av 3 kristaller">${[0, 1, 2].map((n) => KR(b.kristall, q && q.kr[n]).replace("<svg", `<svg width="30" height="30" style="${q && q.kr[n] ? "" : "opacity:.3;filter:grayscale(1)"}"`)).join("")}</span><span class="liten-text">Musik: ${esc(M.LATAR[b.id].namn)}</span></div>
+      <div class="val" role="group" aria-label="Svårighetsgrad">${Object.entries(E.LAGEN).map(([id, l]) => `<button data-l="${id}" class="${id === L ? "" : "sek"}" aria-pressed="${id === L}">${l.namn}<small>${l.alder}</small></button>`).join("")}</div>
+      <button class="spela rod" id="ga">${q ? "Spela igen" : "Spela"}</button>`;
+    $("bankort").querySelectorAll("[data-l]").forEach((x) => (x.onclick = () => { sparat.lage = x.dataset.l; spara(); rita(); }));
+    $("ga").onclick = () => starta(vald);
+    $("manhint").textContent = `Du har ${kr} av 24 kristaller. Fler kristaller ger fler manar.`;
+    $("manar").innerHTML = Object.entries(R.MANAR).map(([id, m]) => `<button data-m="${id}" ${kr < m.kr ? "disabled" : ""} aria-pressed="${sparat.man === id}"><i style="background:linear-gradient(90deg,${m.f.join()})"></i>${m.namn}${kr < m.kr ? `<small>${m.kr} kristaller</small>` : ""}</button>`).join("");
+    $("manar").querySelectorAll("[data-m]").forEach((x) => (x.onclick = () => { sparat.man = x.dataset.m; spara(); rita(); }));
+    $("rekordlage").textContent = `Högsta poäng på ${E.LAGEN[L].namn}.`;
+    $("rekord").innerHTML = B.map((x, i) => { const r = J.doc[`${x.id}_${L}`]; return `<li><span>${i + 1}. ${esc(x.namn)}</span><span>${r ? `${Number(r.p) || 0} · ${esc(r.av)}` : "–"}</span></li>`; }).join("");
+    $("ljudval").innerHTML = `<button class="sek liten" data-v="musik" aria-pressed="${sparat.musik}">Musik: ${sparat.musik ? "på" : "av"}</button><button class="sek liten" data-v="ljud" aria-pressed="${sparat.ljud}">Ljudeffekter: ${sparat.ljud ? "på" : "av"}</button>`;
+    $("ljudval").querySelectorAll("button").forEach((x) => (x.onclick = () => vaxla(x.dataset.v)));
+    J.progress(`${k}/${B.length} banor, ${kr}/24 kristaller`, k >= 8 ? 3 : k >= 5 ? 2 : k >= 2 ? 1 : 0);
+  }
+  function vaxla(v) { sparat[v] = !sparat[v]; spara(); M.stall({ musik: sparat.musik, ljud: sparat.ljud }); ljudknapp(); rita(); }
+  function ljudknapp() { const pa = sparat.musik; $("b-ljud").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500" fill="#fff"/><circle cx="17.500" cy="16" r="2.500" fill="#fff"/>${pa ? "" : '<path d="M3 3l18 18" stroke="#ff6a7c" stroke-width="3"/>'}</svg>`; $("b-ljud").setAttribute("aria-pressed", pa); }
+
+  // Bilden överst: Silva under norrskenet, som får tillbaka en färg för varje klarad bana
+  const hd = $("hjalte"), hc = hd.getContext("2d"), hsken = R.norrsken(); let bak = null, hsyns = true;
+  new IntersectionObserver((e) => (hsyns = e[0].isIntersecting)).observe(hd);
+  function ritaHjalte(t) {
+    const w = hd.clientWidth, h = hd.clientHeight, d = Math.min(devicePixelRatio || 1, 2.5); if (!w) return;
+    if (hd.width !== Math.round(w * d) || !bak) { hd.width = Math.round(w * d); hd.height = Math.round(h * d); bak = R.duk(hd.width, hd.height); const q = bak.getContext("2d"); q.scale(d, d); q.fillStyle = R.lin(q, 0, 0, 0, h, "#040b22", "#0e2a50", "#28607a"); q.fillRect(0, 0, w, h); const r = R.slump(4); for (let i = 0; i < 160; i++) { q.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.7})`; R.cirkel(q, r() * w, r() * h * 0.7, 0.4 + r() ** 4 * 1.6); } }
+    if (!bak.fram) { const f = (bak.fram = R.duk(hd.width, hd.height)), q = f.getContext("2d"), r = R.slump(8), y = (x) => h * 0.86 - 10 * Math.sin((x / w) * 5) - 6 * Math.sin((x / w) * 13); q.scale(d, d); q.fillStyle = "#17426a"; q.beginPath(); q.moveTo(0, h); const pk = [[0, 0.62], [0.12, 0.5], [0.22, 0.64], [0.38, 0.44], [0.47, 0.6], [0.62, 0.36], [0.74, 0.58], [0.88, 0.42], [1, 0.6]]; pk.forEach(([a, b]) => q.lineTo(a * w, b * h + h * 0.08)); q.lineTo(w, h); q.fill(); q.fillStyle = "rgba(220,245,255,.75)"; for (const i of [1, 3, 5, 7]) { const [a, b] = pk[i], X = a * w, Y = b * h + h * 0.08, s = h * 0.09; q.beginPath(); q.moveTo(X, Y); q.lineTo(X - s * 0.9, Y + s); q.lineTo(X - s * 0.3, Y + s * 0.7); q.lineTo(X, Y + s * 1.1); q.lineTo(X + s * 0.4, Y + s * 0.7); q.lineTo(X + s * 0.9, Y + s); q.fill(); }
+      for (let i = 0; i < 26; i++) { const x = ((i + r()) * w) / 26; if (x > w * 0.6 && x < w * 0.92) continue; R.gran(q, x, y(x) + 6, h * (0.2 + r() * 0.24), "#123a44", "#d8f2ff", r); } q.fillStyle = R.lin(q, 0, h * 0.82, 0, h, "#f2fdff", "#8fc0dc"); q.beginPath(); q.moveTo(0, h); for (let x = 0; x <= w; x += 6) q.lineTo(x, y(x)); q.lineTo(w, h); q.fill(); bak.y = y(w * 0.76); }
+    hc.setTransform(1, 0, 0, 1, 0, 0); hc.drawImage(bak, 0, 0); hc.setTransform(d, 0, 0, d, 0, 0);
+    const F = B.filter((_, i) => klar(i)).map((x) => x.kristall); hsken(hc, w, h * 0.9, t, F.length ? F : ["#5f7f98"], F.length ? 1 : 0.5);
+    hc.drawImage(bak.fram, 0, 0, w, h); const s = Math.min(h / 215, w / 420); hc.save(); hc.translate(w * 0.76, bak.y + 3); hc.fillStyle = "rgba(20,50,90,.3)"; hc.beginPath(); hc.ellipse(0, 2, 50 * s, 6 * s, 0, 0, 7); hc.fill(); hc.scale(s, s); R.enhorning(hc, { t, lage: "sta", man: sparat.man, ljus: "#b8ffe4" }); hc.restore();
+  }
+
+  /* ---------- Spelet ---------- */
+  const G = R.skapa($("duk")); G.lugn(matchMedia("(prefers-reduced-motion:reduce)").matches);
+  let nr = 0, b = null, s = null, sparad = null, lagg = "", ackum = 0, sist = 0, hoppHall = false, hoppTryck = false, stotTryck = false, fx = 0, fy = 0, kedja = 0, kedjaT = 0, skyltT = null, matt = [], hudNyckel = "";
+  // lagg: "" (startsidan), "intro", "spel", "paus", "miss", "mal"
+  const TIPS = { s: "Hoppa! Tryck igen i luften för ett dubbelhopp.", u: "Håll in hoppet så bär vinden dig uppåt.", t: "Stöt med hornet, eller studsa på trollet!", i: "Använd stöten för att krossa isen!", k: "Spring under kråkan.", b: "Hoppa mellan båtarna!", r: "Hoppa över snöbollen, eller krossa den!", n: "Istappen landar framför dig. Hoppa över den!", m: "Studsa på flugsvampen!", l: "Hoppa först, stöt sedan!" };
+  let tips = [];
+  function starta(i) {
+    vald = nr = i; M.stall({ musik: sparat.musik, ljud: sparat.ljud }); M.vack();
+    b = E.bygg(B[i], sparat.lage); s = E.ny(b); fx = s.x; fy = s.y; sparad = E.kopia(s); $("spel").hidden = false; document.body.style.overflow = "hidden"; scrollTo(0, 0);
+    G.ny(B[i], b); hudNyckel = ""; ackum = 0; matt = []; $("vag").innerHTML = `<i></i>${b.portar.map((p) => `<b style="left:${(p.x / b.mal) * 100}%"></b>`).join("")}`;
+    tips = []; const sedda = J.ls.get("jul.enh.tips", []); const forst = (c, x) => { if (!sedda.includes(c) && x !== undefined) tips.push({ c, x: x - 1.9 * b.v }); };
+    const h = (t) => b.hinder.find((o) => o.typ === t)?.x; forst("s", h("sten")); forst("t", h("troll")); forst("i", h("is")); forst("k", h("kraka")); forst("r", h("boll")); forst("n", h("istapp")); forst("u", b.vindar[0]?.x0); forst("b", b.plattor.find((p) => p.bat)?.x0); forst("m", b.svampar[0]?.x);
+    ljudknapp(); fortsatt(); skylt(`${i + 1}. ${B[i].namn}`, 2200); M.spela(B[i].id, 0);
+  }
+  function skylt(t, ms = 3200) { const e = $("skylt"); e.textContent = t; e.classList.add("pa"); clearTimeout(skyltT); skyltT = setTimeout(() => e.classList.remove("pa"), ms); }
+  function lucka(html, knappar) { const l = $("lucka"); l.innerHTML = `<div class="kort" role="dialog" aria-modal="true">${html}<div class="rad">${knappar.map((k, i) => `<button data-k="${i}" class="${i ? "sek" : "rod"}">${k[0]}</button>`).join("")}</div></div>`; l.hidden = false; l.querySelectorAll("[data-k]").forEach((x) => (x.onclick = () => knappar[+x.dataset.k][1]())); l.querySelector("button").focus({ preventScroll: true }); }
+  function fortsatt() { $("lucka").hidden = true; lagg = "spel"; hoppHall = hoppTryck = stotTryck = false; sist = performance.now(); M.paus(false); if (document.activeElement) document.activeElement.blur(); }
+  function paus() { if (lagg !== "spel") return; lagg = "paus"; M.paus(true); lucka("<h2>Paus</h2><p>Silva vilar en stund.</p>", [["Fortsätt", fortsatt], ["Börja om banan", () => { M.paus(false); starta(nr); }], ["Till kartan", tillKartan]]); }
+  function tillKartan() { lagg = ""; M.paus(false); M.tyst(); $("spel").hidden = true; $("lucka").hidden = true; document.body.style.overflow = ""; bak = null; rita(); const g = $("ga"); if (g) g.focus({ preventScroll: true }); setTimeout(() => lagg === "" && M.spela("meny", 0), 600); }
+  function miss() { lagg = "miss"; const fr = sparad.port >= 0; lucka(`<h2>Oj, slut på hjärtan!</h2><p>${fr ? "Silva kan fortsätta från det senaste norrskensvalvet." : "Silva är redo att försöka igen."}</p>${sparat.lage !== "lugn" ? `<p class="hint">Är det för svårt? På ${E.LAGEN.lugn.namn} går det lugnare och du får fler hjärtan.</p>` : ""}`, [["Försök igen", () => { s = E.franPort(b, sparad); fx = s.x; fy = s.y; hudNyckel = ""; fortsatt(); }], ["Till kartan", tillKartan]]); }
+  function vann() {
+    lagg = "mal"; const bana = B[nr], stj = E.stjarnor(b, s), p = E.slutpoang(s), gammal = klar(nr), fore = antalKr();
+    sparat.klar[bana.id] = { stj: Math.max(stj, gammal ? gammal.stj : 0), kr: s.kristaller.map((v, i) => v || !!(gammal && gammal.kr[i])) }; spara();
+    const nyaManar = Object.values(R.MANAR).filter((m) => m.kr > fore && m.kr <= antalKr()).map((m) => m.namn);
+    const nyckel = `${bana.id}_${sparat.lage}`, r = J.doc[nyckel], rekord = !r || p > r.p; if (rekord) J.set({ [nyckel]: { p, av: namn() } });
+    J.progress(`${antalKlara()}/${B.length} banor, ${antalKr()}/24 kristaller`, antalKlara() >= 8 ? 3 : antalKlara() >= 5 ? 2 : antalKlara() >= 2 ? 1 : 0);
+    const sista = nr === B.length - 1;
+    lucka(`<h2>${sista ? "Norrskenet lyser igen!" : "Framme i mål!"}</h2><div class="stj" aria-label="${stj} av 3 stjärnor">${[1, 2, 3].map((n) => STJ(stj >= n)).join("")}</div>
+      <p>${sista ? "Silva har nått Kebnekaise, hela vägen från Lund. Alla färger dansar över himlen. God jul!" : `Den ${esc(bana.farg)} färgen är tillbaka i norrskenet.`}</p>
+      <table class="resultat"><tbody><tr><td>Stjärnstoft</td><td>${s.stoft} av ${b.stoft.length}</td></tr><tr><td>Kristaller</td><td>${s.kristaller.filter(Boolean).length} av 3</td></tr>${s.traffar === 0 ? "<tr><td>Utan en skråma</td><td>+1000</td></tr>" : ""}<tr><td>Poäng</td><td>${p}</td></tr></tbody></table>
+      ${rekord ? '<p class="ratt-text">Nytt lagrekord!</p>' : ""}${nyaManar.length ? `<p class="ratt-text">Ny man till Silva: ${nyaManar.join(" och ")}!</p>` : ""}${stj < 3 ? '<p class="hint">Tre stjärnor får du med minst 75 % av stjärnstoftet och alla tre kristaller.</p>' : ""}`,
+      sista ? [["Till kartan", tillKartan], ["Spela igen", () => starta(nr)]] : [["Nästa bana", () => starta(nr + 1)], ["Spela igen", () => starta(nr)], ["Till kartan", tillKartan]]);
+  }
+  function hud() {
+    const max = E.LAGEN[sparat.lage].hjartan, n = [s.hjartan, s.stoft, s.kristaller].join();
+    if (n !== hudNyckel) { hudNyckel = n; $("h-hjartan").innerHTML = Array.from({ length: max }, (_, i) => HJ.replace("KL", i < s.hjartan ? "" : "av")).join(""); $("h-hjartan").setAttribute("aria-label", `${s.hjartan} hjärtan`); $("h-stoft").innerHTML = STJ(true) + s.stoft; $("h-kr").innerHTML = s.kristaller.map((v) => KR(B[nr].kristall, v)).join(""); }
+    $("vag").firstChild.style.width = Math.min(100, (s.x / b.mal) * 100) + "%"; $("t-stot").classList.toggle("vila", s.stotVila > 0);
+  }
+  function handelser(t) {
+    for (const h of s.hand) {
+      G.handelse(h, sparat.man);
+      if (h[0] === "stoft") { kedja = t - kedjaT < 700 ? kedja + 1 : 0; kedjaT = t; M.ljud("stoft", Math.min(7, kedja)); } else M.ljud(h[0]);
+      if (h[0] === "kristall") skylt(`Kristall ${s.kristaller.filter(Boolean).length} av 3!`, 1600);
+      if (h[0] === "port") { s.hjartan = Math.min(E.LAGEN[sparat.lage].hjartan, s.hjartan + 1); sparad = E.kopia(s); M.niva(h[3] + 1); skylt("Norrskensvalv! Härifrån kan du fortsätta.", 2000); }
+      if (h[0] === "mal") setTimeout(() => { if (lagg === "spel" && s.klar) vann(); }, 1700);
+    }
+    s.hand.length = 0;
+  }
+  function bild(nu) {
+    requestAnimationFrame(bild);
+    if ($("spel").hidden) { if (hsyns && !document.hidden) ritaHjalte(nu / 1000); return; }
+    const dt = Math.min(0.05, Math.max(0, (nu - sist) / 1000)); sist = nu;
+    if (lagg === "spel") {
+      ackum += dt;
+      while (ackum >= E.DT) { fx = s.x; fy = s.y; E.steg(b, s, { hopp: hoppHall, tryck: hoppTryck, stot: stotTryck }); hoppTryck = stotTryck = false; ackum -= E.DT; if (s.slut) break; }
+      handelser(nu); hud();
+      if (tips.length) { const i = tips.findIndex((q) => s.x > q.x); if (i >= 0) { const c = tips.splice(i, 1)[0].c; skylt(TIPS[c]); J.ls.set("jul.enh.tips", [...J.ls.get("jul.enh.tips", []), c]); } }
+      if (s.slut) miss();
+      matt.push(dt); if (matt.length === 150) { const m = matt.slice(30).sort((a, c) => a - c)[60]; matt = []; if (m > 0.024 && G.kval > 0.55) G.storlek(G.kval * 0.8); } // sänk upplösningen om enheten inte hinner med
+    }
+    if (lagg !== "paus" && lagg !== "miss") { const k = ackum / E.DT, v = Object.create(s); v.x = fx + (s.x - fx) * k; v.y = fy + (s.y - fy) * k; G.rita(v, dt, { man: sparat.man }); }
+  }
+  // Styrning
+  addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("input,textarea,.modal")) return;
+    if (lagg === "paus" && (e.key === "Escape" || e.key === "p" || e.key === "P")) { e.preventDefault(); return fortsatt(); }
+    if (lagg !== "spel") return; const k = e.key.toLowerCase();
+    if ([" ", "arrowup", "w"].includes(k)) { e.preventDefault(); if (!e.repeat) { hoppTryck = hoppHall = true; } }
+    else if (["arrowright", "x", "d", "shift"].includes(k)) { e.preventDefault(); if (!e.repeat) stotTryck = true; }
+    else if (k === "escape" || k === "p") { e.preventDefault(); paus(); } else if (k === "m") vaxla("musik"); else if (["arrowdown", "arrowleft"].includes(k)) e.preventDefault();
+  });
+  addEventListener("keyup", (e) => { if ([" ", "arrowup", "w"].includes(e.key.toLowerCase())) hoppHall = false; });
+  const fingrar = new Map(), sp = $("spel");
+  sp.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button,.lucka")) return; if (e.pointerType !== "mouse") sp.classList.add("pek"); if (lagg !== "spel") return; e.preventDefault();
+    const hopp = e.pointerType === "mouse" ? e.button === 0 : e.clientX > innerWidth / 2; fingrar.set(e.pointerId, hopp);
+    if (hopp) { hoppTryck = hoppHall = true; $("t-hopp").classList.add("tryckt"); } else { stotTryck = true; $("t-stot").classList.add("tryckt"); }
+  });
+  const slapp = (e) => { if (!fingrar.has(e.pointerId)) return; const h = fingrar.get(e.pointerId); fingrar.delete(e.pointerId); if (h) { hoppHall = [...fingrar.values()].includes(true); $("t-hopp").classList.toggle("tryckt", hoppHall); } else $("t-stot").classList.remove("tryckt"); };
+  addEventListener("pointerup", slapp); addEventListener("pointercancel", slapp); sp.addEventListener("contextmenu", (e) => e.preventDefault());
+  if (matchMedia("(pointer:coarse)").matches) sp.classList.add("pek");
+  $("b-paus").onclick = paus; $("b-ljud").onclick = (e) => { vaxla("musik"); e.currentTarget.blur(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (lagg === "spel") paus(); else M.paus(true); } else if (lagg !== "paus") M.paus(false); });
+  addEventListener("blur", () => { hoppHall = false; paus(); });
+  let sT = null; addEventListener("resize", () => { bak = null; clearTimeout(sT); sT = setTimeout(() => { if (!sp.hidden) G.storlek(); }, 150); });
+
+  J.init({ game: "enhorning", namn: "Lund till Kebnekaise", onChange: rita, onJoin: rita });
+  requestAnimationFrame(bild);
+}
+</script>
+</body>
+</html>
